@@ -80,10 +80,11 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
-| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `de35a6b` |
+| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras` and `origin/main`; split metadata records `de35a6b` |
+| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; issue #2 records the collaborator re-sync notice |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
-> **Next action:** assemble the progress report and draft the Member 6 report section (due Mon 2 Nov / Tue 3 Nov). The M2 app and remaining CLI commands come after the M1 submission.
+> **Next action:** draft the Member 6 report section (due Mon 2 Nov), then assemble the progress report and member-contributions table (due Tue 3 Nov). After the M1 freeze, start the M2 app shell and remaining CLI commands.
 
 ---
 

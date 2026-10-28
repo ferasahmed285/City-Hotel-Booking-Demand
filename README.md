@@ -209,3 +209,8 @@ pushed to `origin/feras`, and the infrastructure is fast-forward merged to
 `origin/main` (29 October 2026). The split metadata records code revision
 `de35a6b`. The M2 CLI commands, models, application, and report are still in
 progress. The team was notified in [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
+
+The attribution rewrite landed in `2e98bb8`, and both `feras` and `main` carry
+this status update. All commits now link to the repository owner's GitHub
+account; the working tree is clean and the 24-test suite passes. The re-sync
+notice is in the issue linked above.
