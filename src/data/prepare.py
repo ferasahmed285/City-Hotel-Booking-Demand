@@ -12,7 +12,8 @@ from pathlib import Path
 
 import yaml
 
-from .load import file_sha256, load_h2, validate_schema, write_schema_report
+from ..analysis.summary import build_dataset_summary, write_dataset_summary
+from .load import file_sha256, load_h2, validate_schema
 from .split import make_split, save_split
 
 
@@ -63,9 +64,9 @@ def main(argv: list[str] | None = None) -> int:
 
     frame = load_h2(data_path)
     report = validate_schema(frame, path=data_path)
+    data_sha256 = file_sha256(data_path)
 
     report_path = Path(paths["outputs"]) / "analysis" / "dataset_summary.json"
-    write_schema_report(report, report_path)
 
     stratify = frame[stratify_column] if strategy == "stratified" else None
 
@@ -80,15 +81,22 @@ def main(argv: list[str] | None = None) -> int:
     metadata_path = save_split(
         split,
         split_config["path"],
-        data_sha256=file_sha256(data_path),
+        data_sha256=data_sha256,
         commit=args.commit,
         metadata_path=split_config.get("metadata_path"),
     )
+    summary = build_dataset_summary(
+        frame,
+        report,
+        data_sha256=data_sha256,
+        split_metadata_path=metadata_path,
+    )
+    write_dataset_summary(summary, report_path)
 
     print(f"Loaded {len(frame):,} rows x {len(frame.columns)} columns from {data_path}")
     print(f"Duplicate rows: {report.duplicate_rows:,}")
     print(f"Missing values: {sum(report.missing.values()):,}")
-    print(f"Schema report: {report_path}")
+    print(f"Schema and analysis summary: {report_path}")
     print(
         "Split: "
         f"train={split.train_size:,}, "
