@@ -1,8 +1,27 @@
 # CSE382 City Hotel Booking Demand project configuration
 
+project:
+  name: city-hotel-booking-demand
+  seed: 42
+
 data:
   path: data/H2.csv
+  regression_target: ADR
+  classification_target: IsCanceled
+
+split:
+  strategy: random
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  seed: 42
+  path: artifacts/splits/split_seed42.npz
+  metadata_path: artifacts/splits/split_seed42.json
+  stratify: null
 
 paths:
   artifacts: artifacts
   outputs: outputs
+  metrics: outputs/metrics
+  comparison: outputs/comparison
+  figures: outputs/figures
