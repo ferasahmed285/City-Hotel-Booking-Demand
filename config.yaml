@@ -1,0 +1,8 @@
+# CSE382 City Hotel Booking Demand project configuration
+
+data:
+  path: data/H2.csv
+
+paths:
+  artifacts: artifacts
+  outputs: outputs

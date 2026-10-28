@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-generated artifacts and outputs
+artifacts/*
+!artifacts/.gitkeep
+outputs/*
+!outputs/.gitkeep
