@@ -154,13 +154,13 @@ Rules for this layout:
 - `docs/reference/` holds the converted Markdown specifications used for reading and searching.
 - `docs/source/` holds the original PDFs for provenance and discrepancy checks.
 - `src/` holds reusable implementation modules.
-- `artifacts/` holds fitted preprocessing/model objects needed for inference; it is ignored by Git.
-- `outputs/` holds metrics tables, figures, and experiment results; it is ignored by Git.
+- `artifacts/` holds fitted preprocessing/model objects needed for inference; it is ignored by Git except for `.gitkeep`.
+- `outputs/` holds metrics tables, figures, and experiment results; it is ignored by Git except for `.gitkeep`.
 - `.gitignore` also excludes `.venv/`, Python/test caches, local model dumps, split arrays, and submission ZIPs. Do not force-add generated files.
 - `tests/` holds automated checks.
 - `main.py` exposes the CLI entry point.
 - Trained model and fitted pipeline files must be excluded from the submitted ZIP, but must exist locally for the live discussion.
-- Do not commit empty generated directories; create them at runtime when writing artifacts or outputs.
+- Empty package directories contain `.gitkeep` files so the structure is preserved in Git. Remove a `.gitkeep` when real files are added to that directory.
 
 The dataset lives at `data/H2.csv`. Do not keep duplicate copies elsewhere in the repository.
 
