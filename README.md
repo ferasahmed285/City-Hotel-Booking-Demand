@@ -56,7 +56,7 @@ Expected result:
 Loaded 79,330 rows x 31 columns from data\H2.csv
 Duplicate rows: 25,902
 Missing values: 83,800
-Schema report: outputs\analysis\dataset_summary.json
+Schema and analysis summary: outputs\analysis\dataset_summary.json
 Split: train=55,531, validation=11,899, test=11,900 (seed=42, strategy=random)
 Split metadata: artifacts\splits\split_seed42.json
 ```
@@ -78,6 +78,28 @@ SHA-256 is always recorded, so a change to `data/H2.csv` is detectable.
 The default `split.strategy` is `random`. To use stratification, set
 `split.strategy: stratified` and `split.stratify: IsCanceled` in `config.yaml`,
 then rerun the command. Do not create per-task splits.
+
+## Analyze the dataset
+
+`analyze` validates H2 and writes the dataset summary without training or
+modifying the data:
+
+```powershell
+python main.py --help
+python main.py analyze
+```
+
+It prints the shape, missing-value and duplicate counts, the `ADR` profile, the
+`IsCanceled` distribution, the shared-split sizes, and the verified rule that
+`IsCanceled = 1` exactly when `ReservationStatus` is `Canceled` or `No-Show`.
+The JSON summary keeps the schema/data-quality fields at the top level and adds
+an `analysis` section with target profiles, category frequencies, the
+cancellation/status consistency check, and split metadata (including whether
+the recorded data SHA-256 still matches `data/H2.csv`). The application reads
+this file instead of rerunning EDA on startup.
+
+`analyze` does not create the split. Run the bootstrap command first so the
+summary can report the shared split metadata.
 
 ## Use the shared split
 
@@ -106,8 +128,9 @@ python -m pytest
 
 The current suite covers the schema contract, duplicate-column rejection,
 sentinel normalization, data-quality counts, split sizes, disjointness, full
-coverage, determinism, save/load identity, stratified splits, and split-config
-validation.
+coverage, determinism, save/load identity, stratified splits, split-config
+validation, and the CLI (`--help`, `analyze`, summary contents, missing config,
+and invalid commands).
 
 ## Repository layout
 
@@ -127,6 +150,7 @@ validation.
 │   ├── source/       # Original PDF specifications
 │   └── members/      # Per-member operating guides
 ├── src/
+│   ├── analysis/     # Dataset summary used by the CLI and app
 │   ├── data/         # Loader, schema validation, shared split
 │   ├── preprocessing/
 │   ├── features/
@@ -177,9 +201,10 @@ dropped automatically.
 ## Status
 
 Repository structure and the initial documentation are committed as `54519a7`.
-The H2 loader with schema validation, schema report, deterministic shared
-split, pinned dependencies, config, and tests are committed as `30fa066`; the
-Member 6 guide, README, `AGENT.md`, and reference notes are committed as
-`0dc20ad`. Both commits are pushed to `origin/feras`, and the split metadata
-records code revision `30fa066`. The CLI, models, application, and report are
-still in progress.
+The H2 loader with schema validation, deterministic shared split, pinned
+dependencies, config, and tests are committed as `30fa066`; the Member 6
+guide, README, `AGENT.md`, and reference notes are committed as `0dc20ad`; the
+`analyze` CLI and dataset summary are committed as `154cf28`. These commits are
+pushed to `origin/feras`, and the split metadata records code revision
+`30fa066`. The M2 CLI commands, models, application, and report are still in
+progress.

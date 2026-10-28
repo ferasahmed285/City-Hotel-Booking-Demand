@@ -72,17 +72,17 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility; submission SHA is added at freeze |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
 | Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; on `feras`, **not merged to `main`** |
-| Infrastructure tests | Partial | 19 schema/split/config tests pass; leakage, inference, CLI, and app tests come with those features |
+| Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass; leakage, inference, and app tests come with those features |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
-| `python main.py analyze` | **Next** | Internal due Fri 30 Oct |
+| `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
 | Progress-report assembly + contributions table | Not started | Due Tue 3 Nov |
 | Member 6 report section | Not started | Due Mon 2 Nov |
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | **Blocked** | `gh` is unavailable and teammate usernames are not recorded; invite them from repository settings once supplied |
-| Working tree | Clean | Loader, split, tests, config, and docs committed as `30fa066`/`0dc20ad` and pushed to `origin/feras`; split metadata records `30fa066` |
+| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `30fa066` |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
-> **Next action:** implement `python main.py analyze` (due Fri 30 Oct), then add the five teammates when their GitHub usernames are supplied. Do not start the app or the report before the CLI is done.
+> **Next action:** add the five teammates when their GitHub usernames are supplied, then assemble the progress report and draft the Member 6 report section (due Mon 2 Nov / Tue 3 Nov). The M2 app and remaining CLI commands come after the M1 submission.
 
 ---
 
@@ -97,8 +97,8 @@ Past days are kept so the critical path is visible. Only Member 6 actions are li
 | 26 October 2026 | Start repo structure, config, loader, and fixed split | **Passed** — structure/docs committed 29 Oct |
 | 27 October 2026 | Repo, config, requirements, README, members, and loader due | **Passed** — implemented 29 Oct, later than planned |
 | 28 October 2026 | Shared split due | **Passed** — implemented 29 Oct, two days late |
-| 29 October 2026 | Recover loader/split; start `analyze` CLI | **Today** — loader/split complete in the workspace |
-| 30 October 2026 | `analyze` CLI due | **Next** |
+| 29 October 2026 | Recover loader/split; start `analyze` CLI | **Today** — loader, split, and `analyze` CLI complete |
+| 30 October 2026 | `analyze` CLI due | **Done early** — implemented 29 Oct |
 | 31 October 2026 | Support baselines; fix loader/split issues immediately | Upcoming — support only |
 | 1 November 2026 | Support integration; review Member 1's PR if open | Upcoming — review duty |
 | 2 November 2026 | Member 6 report section due; last day for new work; all pull requests reviewed by night | Upcoming |
@@ -315,10 +315,10 @@ Report duty: write the data/split leakage controls for your own report section. 
 | `tests/test_prepare.py` | Split strategy/stratify configuration validation; fails before reading data on invalid config | Done |
 | `tests/test_no_leakage.py` | Target/status fields excluded; clustering gets no target; test indices not used by train/tune | With features |
 | `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | With features |
-| `tests/test_cli.py` | `--help`, `analyze`, invalid task/model exits non-zero | With CLI |
+| `tests/test_cli.py` | `--help`, `analyze`, summary contents, missing config, invalid commands | Done |
 | `tests/test_app_smoke.py` | App modules import and pages render with artifacts present | With app |
 
-Current result: **19 tests pass** (`python -m pytest`).
+Current result: **24 tests pass** (`python -m pytest`).
 
 ### 6.2 Quality rules
 
@@ -414,10 +414,10 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] One shared 70/15/15 split with seed 42, persisted with metadata
 - [x] Split tests pass: disjoint, complete, deterministic, identical after reload
 - [x] `python -m src.data.prepare` writes the schema report and split metadata
-- [ ] `python main.py --help` works
-- [ ] `python main.py analyze` works and writes the dataset summary
+- [x] `python main.py --help` works
+- [x] `python main.py analyze` works and writes the dataset summary
 - [ ] GitHub collaborators added
-- [ ] Changes committed and pushed to `feras`
+- [x] Changes committed and pushed to `feras`
 - [ ] Team notified that the loader and split are ready
 - [ ] Progress report assembled with member-contributions table
 - [ ] Member 6 report section drafted
