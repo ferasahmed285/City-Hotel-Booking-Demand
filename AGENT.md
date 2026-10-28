@@ -6,6 +6,8 @@ Read this file before changing code, data, experiments, or documentation. It sum
 
 > **Quick start for a new agent:** read §1–§3, identify the task and owner in §9, confirm the prediction-point and leakage rules in §6–§7, inspect the repository, then implement in small modular steps with tests. Never use the final test set for tuning or repeated model selection.
 
+> **Implementation snapshot (29 October 2026):** `src/data/load.py`, `src/data/split.py`, and `src/data/prepare.py` are implemented. `python -m src.data.prepare` and `python -m pytest` work, and the 19 schema/split/config tests pass. `main.py` is still a placeholder, so the CLI commands in §13 are not runnable yet. The loader, split, config, test, and README changes are uncommitted on `feras`.
+
 ---
 
 ## 1. Source of truth
@@ -18,11 +20,11 @@ Read these in order before starting work:
 | 2 | `docs/reference/CSE382_Team_Work_Division.md` | Member ownership, task breakdown, internal dependencies, review process |
 | 3 | `docs/reference/CSE382_M1_Deadlines.md` | Detailed Milestone 1 internal schedule and critical path |
 
-The original PDFs are in `docs/source/` and the converted Markdown specifications are in `docs/reference/`. The converted Markdown reflects the confirmed six-member project update; the original PDFs retain the earlier 4–5 wording. Flag any other Markdown/PDF discrepancy.
+The original PDFs are in `docs/source/` and the converted Markdown specifications are in `docs/reference/`. The Markdown was checked against the PDFs on 29 October 2026: `CSE382_M1_Deadlines.md` is a faithful conversion; the other two differ only by the intentional six-member update plus formatting, grammar, and URL cleanup. The PDFs are unchanged and retain the earlier 4–5 wording. Flag any new discrepancy.
 
 **Precedence:** the project description controls requirements and grading; the team division controls ownership and work allocation; the deadlines document controls the internal M1 schedule. If they conflict in a way that affects implementation, stop and flag it instead of silently choosing one.
 
-> **Team size:** the project uses six-member teams. The work division and workload allocation are built for six members. The converted project-description Markdown reflects the six-member rule; the original PDFs are outdated on this point.
+> **Team size:** the project uses six-member teams. The work division and workload allocation are built for six members. The converted project-description Markdown reflects the six-member rule; the original PDFs retain the earlier 4–5 wording on this point.
 
 ---
 
@@ -118,11 +120,13 @@ The repository uses the following structure. The specification allows an equival
 
 ```text
 project/
+├── .gitignore
 ├── AGENT.md
 ├── README.md
 ├── requirements.txt
 ├── config.yaml
 ├── main.py
+├── pytest.ini
 ├── data/
 │   └── H2.csv
 ├── docs/
@@ -138,8 +142,8 @@ project/
 │   ├── tuning/
 │   ├── evaluation/
 │   └── inference/
-├── artifacts/
-├── outputs/
+├── artifacts/        # Generated; ignored by Git
+├── outputs/          # Generated; ignored by Git
 └── tests/
 ```
 
@@ -149,8 +153,9 @@ Rules for this layout:
 - `docs/reference/` holds the converted Markdown specifications used for reading and searching.
 - `docs/source/` holds the original PDFs for provenance and discrepancy checks.
 - `src/` holds reusable implementation modules.
-- `artifacts/` holds fitted preprocessing/model objects needed for inference.
-- `outputs/` holds metrics tables, figures, and experiment results.
+- `artifacts/` holds fitted preprocessing/model objects needed for inference; it is ignored by Git except for `.gitkeep`.
+- `outputs/` holds metrics tables, figures, and experiment results; it is ignored by Git except for `.gitkeep`.
+- `.gitignore` also excludes `.venv/`, Python/test caches, local model dumps, split arrays, and submission ZIPs. Do not force-add generated files.
 - `tests/` holds automated checks.
 - `main.py` exposes the CLI entry point.
 - Trained model and fitted pipeline files must be excluded from the submitted ZIP, but must exist locally for the live discussion.
@@ -565,7 +570,16 @@ Use this checklist before declaring any task complete.
 
 ## 13. Commands and validation
 
-Keep the README’s commands exact and reproducible. Once the implementation exists, validate at least:
+Keep the README’s commands exact and reproducible. Current commands:
+
+```text
+python -m src.data.prepare
+python -m src.data.prepare --help
+python -m src.data.prepare --commit <sha>
+python -m pytest
+```
+
+The CLI contract below is not implemented yet; validate it as each command lands:
 
 ```text
 python main.py --help
