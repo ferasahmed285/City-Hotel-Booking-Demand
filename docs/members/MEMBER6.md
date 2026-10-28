@@ -79,6 +79,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Member 6 report section | Not started | Due Mon 2 Nov |
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
+| Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
 | Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `30fa066` |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
@@ -419,7 +420,7 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] `python main.py analyze` works and writes the dataset summary
 - [x] GitHub collaborators added
 - [x] Changes committed and pushed to `feras`
-- [ ] Team notified that the loader and split are ready
+- [x] Team notified that the loader and split are ready ([issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2))
 - [ ] Progress report assembled with member-contributions table
 - [ ] Member 6 report section drafted
 - [ ] Member 1's PR reviewed
