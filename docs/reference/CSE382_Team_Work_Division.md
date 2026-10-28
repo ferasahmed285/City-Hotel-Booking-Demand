@@ -15,6 +15,8 @@ This document divides the whole project, Milestone 1 (M1) and Milestone 2 (M2), 
 
 Team size rule: §5 of the project description requires teams of exactly 6 students. If the team size changes, the tasks need to be rebalanced.
 
+> **Conversion note (29 October 2026):** The source PDF says teams require “exactly 4 to 5 students” and asks the team to “Confirm the team of 6 with the TA.” This Markdown reflects the team’s confirmed six-member update; the PDF is unchanged. This is the only intentional content difference between the two files. If the TA does not confirm the sixth member, rebalance the tasks using the PDF rule.
+
 ## 2. Workload summary
 
 | Member | Role | Name | M1 h | M2 h | Total |

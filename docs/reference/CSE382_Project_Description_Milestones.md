@@ -91,6 +91,8 @@ The names below use the original H2 source labels exactly as documented for the 
 
 ## Team and GitHub Requirements
 
+> **Conversion note (29 October 2026):** The source PDF states in two places that each project team consists of exactly 4 to 5 students. This Markdown reflects the team’s confirmed six-member update; the PDF is unchanged. This is the only intentional content difference between the two files.
+
 Team registration: [Link](https://engasuedu-my.sharepoint.com/:x:/g/personal/e08084_eng_asu_edu_eg/cQqly1dOhu0lT6YbjLL68DygEgUCE_nNT91pVrLSCeOy0UZ63g)
 
 - Each project team consists of exactly 6 students.

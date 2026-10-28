@@ -2,22 +2,132 @@
 
 CSE382 end-to-end machine learning project using the **City Hotel (H2)** booking-demand dataset.
 
+Repository: <https://github.com/ferasahmed285/City-Hotel-Booking-Demand>
+
+## Requirements
+
+- Python 3.15.1
+- A virtual environment in `.venv/`
+- Pinned dependencies from `requirements.txt`
+
+## Setup
+
+Windows PowerShell:
+
+```powershell
+py -3.15 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+macOS/Linux:
+
+```bash
+python3.15 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+## Bootstrap the dataset and shared split
+
+Run once after setup, and rerun only when the split contract changes:
+
+```powershell
+python -m src.data.prepare
+```
+
+This command:
+
+1. Reads `data/H2.csv` without modifying it.
+2. Validates the exact 31-label schema and normalizes documented sentinels
+   (`NULL`, `NA`, empty strings) and surrounding whitespace.
+3. Writes a schema and data-quality report to
+   `outputs/analysis/dataset_summary.json`.
+4. Creates the single shared 70/15/15 train/validation/test split with seed 42.
+5. Writes the split indices and metadata to
+   `artifacts/splits/split_seed42.npz` and
+   `artifacts/splits/split_seed42.json`.
+
+Expected result:
+
+```text
+Loaded 79,330 rows x 31 columns from data\H2.csv
+Duplicate rows: 25,902
+Missing values: 83,800
+Schema report: outputs\analysis\dataset_summary.json
+Split: train=55,531, validation=11,899, test=11,900 (seed=42, strategy=random)
+Split metadata: artifacts\splits\split_seed42.json
+```
+
+The loader validates and reports; it does not impute, drop duplicates, filter
+rows, encode, or scale. Those decisions belong to the modelling pipeline and
+must be fitted on the training rows only.
+
+To record the code revision in the split metadata, commit first and pass the
+commit SHA:
+
+```powershell
+python -m src.data.prepare --commit <sha>
+```
+
+If `--commit` is omitted, the metadata records `"commit": null`. The data
+SHA-256 is always recorded, so a change to `data/H2.csv` is detectable.
+
+The default `split.strategy` is `random`. To use stratification, set
+`split.strategy: stratified` and `split.stratify: IsCanceled` in `config.yaml`,
+then rerun the command. Do not create per-task splits.
+
+## Use the shared split
+
+Every task must use the same persisted indices:
+
+```python
+from src.data.load import load_h2
+from src.data.split import load_split
+
+frame = load_h2("data/H2.csv")
+split = load_split("artifacts/splits/split_seed42.npz")
+
+train = frame.iloc[split.train_idx]
+validation = frame.iloc[split.validation_idx]
+test = frame.iloc[split.test_idx]
+```
+
+Do not create per-task or per-model splits. Do not touch the test rows until
+final evaluation.
+
+## Tests
+
+```powershell
+python -m pytest
+```
+
+The current suite covers the schema contract, duplicate-column rejection,
+sentinel normalization, data-quality counts, split sizes, disjointness, full
+coverage, determinism, save/load identity, stratified splits, and split-config
+validation.
+
 ## Repository layout
 
 ```text
 .
+├── .gitignore
 ├── AGENT.md
 ├── README.md
 ├── requirements.txt
 ├── config.yaml
 ├── main.py
+├── pytest.ini
 ├── data/
 │   └── H2.csv
 ├── docs/
 │   ├── reference/    # Converted Markdown specifications
-│   └── source/       # Original PDF specifications
+│   ├── source/       # Original PDF specifications
+│   └── members/      # Per-member operating guides
 ├── src/
-│   ├── data/
+│   ├── data/         # Loader, schema validation, shared split
 │   ├── preprocessing/
 │   ├── features/
 │   ├── regression/
@@ -26,8 +136,8 @@ CSE382 end-to-end machine learning project using the **City Hotel (H2)** booking
 │   ├── tuning/
 │   ├── evaluation/
 │   └── inference/
-├── artifacts/
-├── outputs/
+├── artifacts/        # Generated; ignored by Git
+├── outputs/          # Generated; ignored by Git
 └── tests/
 ```
 
@@ -37,12 +147,38 @@ CSE382 end-to-end machine learning project using the **City Hotel (H2)** booking
 - [Project description](docs/reference/CSE382_Project_Description_Milestones.md)
 - [Team work division](docs/reference/CSE382_Team_Work_Division.md)
 - [Milestone 1 deadlines](docs/reference/CSE382_M1_Deadlines.md)
+- [Member 6 operating guide](docs/members/MEMBER6.md)
 - Original PDFs: [`docs/source/`](docs/source/)
+
+The reference Markdown was checked against the source PDFs on 29 October 2026.
+`CSE382_M1_Deadlines.md` is a faithful conversion. The other two differ only by
+the intentional six-member update plus formatting, grammar, and URL cleanup;
+the PDFs are unchanged.
 
 ## Data
 
-The dataset is stored at `data/H2.csv` and must not be modified.
+The dataset is stored at `data/H2.csv` and must not be modified. It contains
+79,330 City Hotel bookings and 31 columns. Known data-quality facts are recorded
+in `outputs/analysis/dataset_summary.json`; duplicate rows are reported but not
+dropped automatically.
+
+## Reproducibility rules
+
+- Commit code, config, tests, and documentation. `.gitignore` excludes
+  `.venv/`, caches, generated `artifacts/` and `outputs/`, local model dumps,
+  and submission ZIPs; do not force-add them.
+- Keep `data/H2.csv` unchanged.
+- Use seed 42 and the persisted split indices.
+- Run `python -m src.data.prepare --commit <sha>` after committing if the split
+  metadata should point at a reproducible revision.
+- Record the submission commit SHA with the submitted ZIP at the internal
+  freeze.
 
 ## Status
 
-The repository structure and project documentation are in place. Implementation modules, tests, trained artifacts, and application code will be added under `src/`, `tests/`, and `artifacts/`.
+Repository structure and the initial documentation are committed as `54519a7`.
+The H2 loader with schema validation, schema report, deterministic shared
+split, pinned dependencies, config, tests, README updates, and the Member
+6/reference documentation updates are implemented locally on branch `feras`
+but are not yet committed or pushed. The CLI, models, application, and report
+are still in progress.
