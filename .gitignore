@@ -6,6 +6,14 @@ __pycache__/
 # C extensions
 *.so
 
+# OS-generated files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
 # Distribution / packaging
 .Python
 build/
@@ -152,7 +160,7 @@ activemq-data/
 # Environments
 .env
 .envrc
-.venv
+.venv/
 env/
 venv/
 ENV/
@@ -224,3 +232,11 @@ artifacts/*
 !artifacts/.gitkeep
 outputs/*
 !outputs/.gitkeep
+
+# Local model dumps, split arrays, and submission archives
+*.joblib
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.zip
