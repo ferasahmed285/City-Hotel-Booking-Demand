@@ -58,7 +58,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 
 **Submission package (Member 6):** you assemble the report and the repository ZIP for both milestones. The ZIP includes source, configuration, README, dependencies, the report, and result tables/figures. The M1 ZIP is due Wed 4 Nov; the final ZIP is due Fri 11 Dec. The README must contain the GitHub URL and the submitted commit SHA. Exclude trained models and fitted pipelines from the ZIP; keep those artifacts locally for the live discussion, verify the ZIP from a clean extraction, and rehearse the live demo.
 
-**Merge rule:** the M1 deadline also requires the shared split to be merged to `main`. Do not merge it yourself: the current work stays on `feras` until the repository owner approves.
+**Merge rule:** the M1 deadline also requires the shared split to be merged to `main`. Completed on 29 October 2026 after repository-owner approval. Future changes still need explicit approval before merging.
 
 ---
 
@@ -71,7 +71,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility; submission SHA is added at freeze |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
-| Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; on `feras`, **not merged to `main`** |
+| Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
 | Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass; leakage, inference, and app tests come with those features |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
@@ -96,7 +96,7 @@ Past days are kept so the critical path is visible. Only Member 6 actions are li
 |---|---|---|
 | 26 October 2026 | Start repo structure, config, loader, and fixed split | **Passed** — structure/docs committed 29 Oct |
 | 27 October 2026 | Repo, config, requirements, README, members, and loader due | **Passed** — implemented 29 Oct, later than planned |
-| 28 October 2026 | Shared split due | **Passed** — implemented 29 Oct, two days late |
+| 28 October 2026 | Shared split due | **Passed** — implemented 29 Oct, merged to `main` 29 Oct |
 | 29 October 2026 | Recover loader/split; start `analyze` CLI | **Today** — loader, split, and `analyze` CLI complete |
 | 30 October 2026 | `analyze` CLI due | **Done early** — implemented 29 Oct |
 | 31 October 2026 | Support baselines; fix loader/split issues immediately | Upcoming — support only |
@@ -413,6 +413,7 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] `NULL`, `NA`, and padded whitespace handled and documented
 - [x] One shared 70/15/15 split with seed 42, persisted with metadata
 - [x] Split tests pass: disjoint, complete, deterministic, identical after reload
+- [x] Shared split merged to `main` after owner approval
 - [x] `python -m src.data.prepare` writes the schema report and split metadata
 - [x] `python main.py --help` works
 - [x] `python main.py analyze` works and writes the dataset summary
