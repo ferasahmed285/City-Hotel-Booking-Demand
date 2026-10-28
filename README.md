@@ -208,4 +208,4 @@ guide, README, `AGENT.md`, and reference notes are committed as `0dc20ad`; the
 pushed to `origin/feras`, and the infrastructure is fast-forward merged to
 `origin/main` (29 October 2026). The split metadata records code revision
 `30fa066`. The M2 CLI commands, models, application, and report are still in
-progress.
+progress. The team was notified in [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
