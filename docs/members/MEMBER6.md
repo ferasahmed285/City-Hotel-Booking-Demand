@@ -66,7 +66,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 
 | Member 6 item | Status | Notes |
 |---|---|---|
-| Repository structure, docs, and PDF review | Done | Structure/docs committed as `54519a7` and pushed to `origin/feras`; Markdown checked against the PDFs 29 Oct and six-member notes added locally (uncommitted) |
+| Repository structure, docs, and PDF review | Done | Structure/docs committed as `54519a7`; Markdown checked against the PDFs 29 Oct and six-member notes committed as `0dc20ad`; both pushed to `origin/feras` |
 | `config.yaml` | Done | Seed, targets, split strategy/paths, output paths |
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility; submission SHA is added at freeze |
@@ -79,10 +79,10 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Member 6 report section | Not started | Due Mon 2 Nov |
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | **Blocked** | `gh` is unavailable and teammate usernames are not recorded; invite them from repository settings once supplied |
-| Working tree | Uncommitted | Loader, split, tests, config, README, `AGENT.md`, reference notes, and guide changes are not committed or pushed |
+| Working tree | Clean | Loader, split, tests, config, and docs committed as `30fa066`/`0dc20ad` and pushed to `origin/feras`; split metadata records `30fa066` |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
-> **Next action:** commit and push the overdue infrastructure when approved, add the five teammates when their GitHub usernames are supplied, then implement `python main.py analyze` (due Fri 30 Oct). Do not start the app or the report before the CLI is done.
+> **Next action:** implement `python main.py analyze` (due Fri 30 Oct), then add the five teammates when their GitHub usernames are supplied. Do not start the app or the report before the CLI is done.
 
 ---
 
@@ -94,7 +94,7 @@ Past days are kept so the critical path is visible. Only Member 6 actions are li
 
 | Date | Member 6 action | Status |
 |---|---|---|
-| 26 October 2026 | Start repo structure, config, loader, and fixed split | **Passed** — structure/docs committed 28 Oct |
+| 26 October 2026 | Start repo structure, config, loader, and fixed split | **Passed** — structure/docs committed 29 Oct |
 | 27 October 2026 | Repo, config, requirements, README, members, and loader due | **Passed** — implemented 29 Oct, later than planned |
 | 28 October 2026 | Shared split due | **Passed** — implemented 29 Oct, two days late |
 | 29 October 2026 | Recover loader/split; start `analyze` CLI | **Today** — loader/split complete in the workspace |

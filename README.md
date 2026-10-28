@@ -178,7 +178,8 @@ dropped automatically.
 
 Repository structure and the initial documentation are committed as `54519a7`.
 The H2 loader with schema validation, schema report, deterministic shared
-split, pinned dependencies, config, tests, README updates, and the Member
-6/reference documentation updates are implemented locally on branch `feras`
-but are not yet committed or pushed. The CLI, models, application, and report
-are still in progress.
+split, pinned dependencies, config, and tests are committed as `30fa066`; the
+Member 6 guide, README, `AGENT.md`, and reference notes are committed as
+`0dc20ad`. Both commits are pushed to `origin/feras`, and the split metadata
+records code revision `30fa066`. The CLI, models, application, and report are
+still in progress.
