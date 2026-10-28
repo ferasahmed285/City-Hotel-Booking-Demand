@@ -78,11 +78,11 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Progress-report assembly + contributions table | Not started | Due Tue 3 Nov |
 | Member 6 report section | Not started | Due Mon 2 Nov |
 | App shell and M2 CLI commands | Not started | M2 work |
-| GitHub collaborators | **Blocked** | `gh` is unavailable and teammate usernames are not recorded; invite them from repository settings once supplied |
+| GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `30fa066` |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
-> **Next action:** add the five teammates when their GitHub usernames are supplied, then assemble the progress report and draft the Member 6 report section (due Mon 2 Nov / Tue 3 Nov). The M2 app and remaining CLI commands come after the M1 submission.
+> **Next action:** assemble the progress report and draft the Member 6 report section (due Mon 2 Nov / Tue 3 Nov). The M2 app and remaining CLI commands come after the M1 submission.
 
 ---
 
@@ -416,7 +416,7 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] `python -m src.data.prepare` writes the schema report and split metadata
 - [x] `python main.py --help` works
 - [x] `python main.py analyze` works and writes the dataset summary
-- [ ] GitHub collaborators added
+- [x] GitHub collaborators added
 - [x] Changes committed and pushed to `feras`
 - [ ] Team notified that the loader and split are ready
 - [ ] Progress report assembled with member-contributions table
