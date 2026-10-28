@@ -66,7 +66,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 
 | Member 6 item | Status | Notes |
 |---|---|---|
-| Repository structure, docs, and PDF review | Done | Structure/docs committed as `54519a7`; Markdown checked against the PDFs 29 Oct and six-member notes committed as `0dc20ad`; both pushed to `origin/feras` |
+| Repository structure, docs, and PDF review | Done | Structure/docs committed as `1493638`; Markdown checked against the PDFs 29 Oct and six-member notes committed as `5bb0d19`; both pushed to `origin/feras` |
 | `config.yaml` | Done | Seed, targets, split strategy/paths, output paths |
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility; submission SHA is added at freeze |
@@ -80,7 +80,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
-| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `30fa066` |
+| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras`; split metadata records `de35a6b` |
 | Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
 
 > **Next action:** assemble the progress report and draft the Member 6 report section (due Mon 2 Nov / Tue 3 Nov). The M2 app and remaining CLI commands come after the M1 submission.

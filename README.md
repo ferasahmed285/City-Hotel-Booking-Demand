@@ -200,12 +200,12 @@ dropped automatically.
 
 ## Status
 
-Repository structure and the initial documentation are committed as `54519a7`.
+Repository structure and the initial documentation are committed as `1493638`.
 The H2 loader with schema validation, deterministic shared split, pinned
-dependencies, config, and tests are committed as `30fa066`; the Member 6
-guide, README, `AGENT.md`, and reference notes are committed as `0dc20ad`; the
-`analyze` CLI and dataset summary are committed as `154cf28`. These commits are
+dependencies, config, and tests are committed as `de35a6b`; the Member 6
+guide, README, `AGENT.md`, and reference notes are committed as `5bb0d19`; the
+`analyze` CLI and dataset summary are committed as `bc3b758`. These commits are
 pushed to `origin/feras`, and the infrastructure is fast-forward merged to
 `origin/main` (29 October 2026). The split metadata records code revision
-`30fa066`. The M2 CLI commands, models, application, and report are still in
+`de35a6b`. The M2 CLI commands, models, application, and report are still in
 progress. The team was notified in [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).

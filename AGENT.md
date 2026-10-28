@@ -6,7 +6,7 @@ Read this file before changing code, data, experiments, or documentation. It sum
 
 > **Quick start for a new agent:** read §1–§3, identify the task and owner in §9, confirm the prediction-point and leakage rules in §6–§7, inspect the repository, then implement in small modular steps with tests. Never use the final test set for tuning or repeated model selection.
 
-> **Implementation snapshot (29 October 2026):** the H2 loader, shared split, bootstrap, and `analyze` CLI are implemented. `python -m src.data.prepare`, `python main.py --help`, `python main.py analyze`, and `python -m pytest` work; the 24 schema/split/config/CLI tests pass. The M2 commands (`train`, `tune`, `evaluate`, `cluster`, `predict`), models, application, and report are not implemented yet. The current work is committed and pushed on `feras` (latest code commit `154cf28`) and fast-forward merged to `main` on 29 October 2026.
+> **Implementation snapshot (29 October 2026):** the H2 loader, shared split, bootstrap, and `analyze` CLI are implemented. `python -m src.data.prepare`, `python main.py --help`, `python main.py analyze`, and `python -m pytest` work; the 24 schema/split/config/CLI tests pass. The M2 commands (`train`, `tune`, `evaluate`, `cluster`, `predict`), models, application, and report are not implemented yet. The current work is committed and pushed on `feras` (latest code commit `bc3b758`) and fast-forward merged to `main` on 29 October 2026.
 
 ---
 
