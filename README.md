@@ -198,6 +198,21 @@ dropped automatically.
 - Record the submission commit SHA with the submitted ZIP at the internal
   freeze.
 
+## Classification M1 baseline
+
+The preliminary cancellation experiment uses the shared seed-42 train and
+validation rows, point-in-time-safe features, and train-fitted preprocessing.
+It compares KNN, Random Forest, and a linear SVM without using the test set:
+
+```powershell
+python -m src.classification.baseline
+```
+
+Results are written under `outputs/classification/` (ignored generated
+outputs). The prediction point, selected features, leakage exclusions, and M1
+protocol are documented in
+[`docs/members/MEMBER3_CLASSIFICATION_M1.md`](docs/members/MEMBER3_CLASSIFICATION_M1.md).
+
 ## Status
 
 Repository structure and the initial documentation are committed as `54519a7`.
