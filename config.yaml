@@ -1,0 +1,230 @@
+﻿project:
+  name: "Hotel Booking Demand - Clustering Analysis"
+  member: "Member 4"
+  milestone: "Milestone 1"
+
+paths:
+  data_file: "H2.csv"
+  output_dir: "outputs/clustering"
+
+random:
+  random_state: 42
+  seeds: [21, 42, 84, 123, 2026]
+
+cleaning:
+  guest_columns:
+    - Adults
+    - Children
+    - Babies
+  remove_no_guest_bookings: true
+  validate_adr: true
+  adr_min: 0
+  adr_max: 10000
+  missing_values:
+    - "NA"
+    - "N/A"
+    - "na"
+    - "null"
+    - "NULL"
+    - "None"
+    - "none"
+    - ""
+
+feature_engineering:
+  total_stay:
+    enabled: true
+    columns:
+      - StaysInWeekendNights
+      - StaysInWeekNights
+  total_guests:
+    enabled: true
+    columns:
+      - Adults
+      - Children
+      - Babies
+  has_company:
+    enabled: true
+    source_column: Company
+  has_agent:
+    enabled: true
+    source_column: Agent
+  has_special_requests:
+    enabled: true
+    source_column: TotalOfSpecialRequests
+
+features:
+  numerical:
+    - LeadTime
+    - TotalStay
+    - Adults
+    - Children
+    - Babies
+    - PreviousCancellations
+    - PreviousBookingsNotCanceled
+    - ADR
+  categorical:
+    - ArrivalDateMonth
+    - Meal
+    - MarketSegment
+    - DistributionChannel
+    - IsRepeatedGuest
+    - ReservedRoomType
+    - DepositType
+    - CustomerType
+    - HasCompany
+    - HasAgent
+  excluded:
+    - IsCanceled
+    - ReservationStatus
+    - ReservationStatusDate
+    - AssignedRoomType
+    - BookingChanges
+    - RequiredCarParkingSpaces
+    - TotalOfSpecialRequests
+    - HasSpecialRequests
+    - TotalGuests
+    - StaysInWeekendNights
+    - StaysInWeekNights
+
+preprocessing:
+  numeric_imputation:
+    strategy: "median"
+  categorical_imputation:
+    strategy: "constant"
+    fill_value: "Unknown"
+  one_hot_encoding:
+    handle_unknown: "ignore"
+    min_frequency: 0.005
+
+outliers:
+  iqr_multiplier: 1.5
+  log_skewness_threshold: 1.0
+  log_candidates:
+    - LeadTime
+    - TotalStay
+    - PreviousCancellations
+    - PreviousBookingsNotCanceled
+
+analysis:
+  max_metric_sample: 5000
+  max_pca_sample: 10000
+  max_agglomerative_sample: 3000
+  pca:
+    components: 2
+  agglomerative:
+    linkage_methods:
+      - ward
+      - average
+      - complete
+    min_k: 2
+    max_k: 7
+
+plots:
+  dpi: 300
+
+kmeans:
+  baseline_k: 3
+  optimization:
+    min_k: 2
+    max_k: 10
+  selection:
+    min_ari_mean: 0.70
+    min_ari: 0.40
+    min_cluster_percentage: 1.0
+  n_init:
+    optimization: 10
+    final: 20
+    stability: 10
+    comparison: 10
+
+stability:
+  k_values: [2, 3, 5]
+
+feature_decisions:
+  LeadTime:
+    decision: "Include"
+    reason: "Represents the time between booking and arrival."
+  TotalStay:
+    decision: "Include engineered feature"
+    reason: "Combines weekday and weekend nights."
+  Adults:
+    decision: "Include"
+    reason: "Represents the number of adult guests."
+  Children:
+    decision: "Include"
+    reason: "Represents the number of children."
+  Babies:
+    decision: "Include"
+    reason: "Represents the number of babies."
+  PreviousCancellations:
+    decision: "Include"
+    reason: "Represents historical cancellation behavior."
+  PreviousBookingsNotCanceled:
+    decision: "Include"
+    reason: "Represents historical bookings that were not canceled."
+  ADR:
+    decision: "Include"
+    reason: "Represents the average daily room rate."
+  ArrivalDateMonth:
+    decision: "Include"
+    reason: "Captures seasonal booking patterns."
+  Meal:
+    decision: "Include"
+    reason: "Captures meal-plan preferences."
+  MarketSegment:
+    decision: "Include"
+    reason: "Captures the market segment."
+  DistributionChannel:
+    decision: "Include"
+    reason: "Captures the booking distribution channel."
+  IsRepeatedGuest:
+    decision: "Include"
+    reason: "Distinguishes repeated guests from new guests."
+  ReservedRoomType:
+    decision: "Include"
+    reason: "Captures the reserved room type."
+  DepositType:
+    decision: "Include"
+    reason: "Captures the deposit policy."
+  CustomerType:
+    decision: "Include"
+    reason: "Captures the customer classification."
+  HasCompany:
+    decision: "Include engineered feature"
+    reason: "Indicates whether a company identifier is recorded."
+  HasAgent:
+    decision: "Include engineered feature"
+    reason: "Indicates whether an agent identifier is recorded."
+  IsCanceled:
+    decision: "Exclude"
+    reason: "Excluded to avoid defining segments using the cancellation outcome."
+  ReservationStatus:
+    decision: "Exclude"
+    reason: "May contain post-booking outcome information."
+  ReservationStatusDate:
+    decision: "Exclude"
+    reason: "May contain information recorded after booking."
+  AssignedRoomType:
+    decision: "Exclude"
+    reason: "May reflect later operational decisions."
+  BookingChanges:
+    decision: "Exclude"
+    reason: "May reflect changes after the initial booking."
+  RequiredCarParkingSpaces:
+    decision: "Exclude"
+    reason: "Excluded from the current selected feature set."
+  TotalOfSpecialRequests:
+    decision: "Exclude"
+    reason: "Excluded along with its derived feature."
+  HasSpecialRequests:
+    decision: "Exclude"
+    reason: "Derived from TotalOfSpecialRequests."
+  TotalGuests:
+    decision: "Exclude"
+    reason: "Duplicates information in Adults, Children, and Babies."
+  StaysInWeekendNights:
+    decision: "Exclude"
+    reason: "Represented by TotalStay."
+  StaysInWeekNights:
+    decision: "Exclude"
+    reason: "Represented by TotalStay."

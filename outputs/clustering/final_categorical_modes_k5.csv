@@ -1,0 +1,51 @@
+Cluster,Feature,Mode
+0,ArrivalDateMonth,September
+0,Meal,BB
+0,MarketSegment,Groups
+0,DistributionChannel,TA/TO
+0,IsRepeatedGuest,0
+0,ReservedRoomType,A
+0,DepositType,Non Refund
+0,CustomerType,Transient
+0,HasCompany,0
+0,HasAgent,1
+1,ArrivalDateMonth,May
+1,Meal,BB
+1,MarketSegment,Online TA
+1,DistributionChannel,TA/TO
+1,IsRepeatedGuest,0
+1,ReservedRoomType,A
+1,DepositType,No Deposit
+1,CustomerType,Transient
+1,HasCompany,0
+1,HasAgent,1
+2,ArrivalDateMonth,August
+2,Meal,BB
+2,MarketSegment,Online TA
+2,DistributionChannel,TA/TO
+2,IsRepeatedGuest,0
+2,ReservedRoomType,A
+2,DepositType,No Deposit
+2,CustomerType,Transient
+2,HasCompany,0
+2,HasAgent,1
+3,ArrivalDateMonth,May
+3,Meal,BB
+3,MarketSegment,Corporate
+3,DistributionChannel,Corporate
+3,IsRepeatedGuest,1
+3,ReservedRoomType,A
+3,DepositType,No Deposit
+3,CustomerType,Transient
+3,HasCompany,1
+3,HasAgent,0
+4,ArrivalDateMonth,May
+4,Meal,BB
+4,MarketSegment,Online TA
+4,DistributionChannel,TA/TO
+4,IsRepeatedGuest,0
+4,ReservedRoomType,A
+4,DepositType,No Deposit
+4,CustomerType,Transient
+4,HasCompany,0
+4,HasAgent,1
