@@ -25,3 +25,11 @@ paths:
   metrics: outputs/metrics
   comparison: outputs/comparison
   figures: outputs/figures
+
+random_state: 42
+
+tuning:
+  cv_folds: 5
+  classification_scoring: f1
+  regression_scoring: neg_root_mean_squared_error
+  n_jobs: 1
