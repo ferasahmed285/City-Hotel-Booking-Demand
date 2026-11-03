@@ -172,8 +172,10 @@ and invalid commands).
 - [Project description](docs/reference/CSE382_Project_Description_Milestones.md)
 - [Team work division](docs/reference/CSE382_Team_Work_Division.md)
 - [Milestone 1 deadlines](docs/reference/CSE382_M1_Deadlines.md)
+- [Member operating guides](docs/members/README.md)
 - [Member 6 operating guide](docs/members/MEMBER6.md)
-- [Member 2 ADR regression notes](docs/members/MEMBER2.md)
+- [Member 2 operating guide (ADR regression)](docs/members/MEMBER2.md)
+- [Decision: data loading, splitting, and row filtering](docs/decisions/data-handling-and-split.md)
 - Original PDFs: [`docs/source/`](docs/source/)
 
 The reference Markdown was checked against the source PDFs on 29 October 2026.

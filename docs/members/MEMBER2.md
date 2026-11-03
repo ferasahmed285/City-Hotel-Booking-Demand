@@ -1,8 +1,19 @@
-# Hotel Booking Demand — ADR Regression (Member 2)
+# MEMBER2.md — Member 2 Operating Guide
 
-**Course:** CSE382 — Introduction to Machine Learning  
-**Dataset:** City Hotel (H2) Booking Demand (79,330 rows × 31 columns)  
-**Task:** Predict Average Daily Rate (ADR) using Regression Models  
+**Member:** Ahmed Ayman · GitHub [`asuexams`](https://github.com/asuexams)
+**Role:** Regression (ADR) — Task A
+**Load:** 16 h M1, 31 h M2 (plus ~4 h teach-back before the discussion)
+**Branch:** _to be recorded_ · **Reviewer:** Member 1 · **You review:** Member 3
+**Status date:** Tuesday, 3 November 2026
+
+> **Scope:** this file covers only Member 2's regression workstream. The
+> authoritative documents are the three files in `docs/reference/` and
+> `AGENT.md`. If this guide conflicts with them, those documents win.
+>
+> **Course:** CSE382 — Introduction to Machine Learning ·
+> **Dataset:** City Hotel (H2) Booking Demand (79,330 rows × 31 columns) ·
+> **Task:** predict Average Daily Rate (ADR) with regression models.
+
 ---
 
 ## Overview
@@ -65,6 +76,22 @@ X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=0.50, 
 | **Training Set** | 70% | **55,392** | Fitting preprocessing pipeline and training models |
 | **Validation Set** | 15% | **11,870** | Model evaluation and Milestone 1 baseline metrics |
 | **Test Set** | 15% | **11,870** | **100% Untouched holdout** reserved for Milestone 2 final evaluation |
+
+> **⚠️ Integration note (added by Member 6, 3 November 2026 — needs Member 2's review):**
+> The split above was produced standalone in the Colab notebook: it downloads
+> `H2.csv` with `wget`, drops 198 rows *before* splitting (79,330 → 79,132),
+> then calls `train_test_split`, giving 55,392 / 11,870 / 11,870. This diverges
+> from the project's **binding shared split** (`AGENT.md` §3, §9.2), which is
+> 55,531 / 11,899 / 11,900 on the full 79,330-row frame, seed 42, with indices
+> persisted at `artifacts/splits/split_seed42.npz`. `AGENT.md` requires one
+> split for all tasks, forbids per-task splits, and says row filtering must
+> happen **after** the split, not before. The numbers here are from the
+> standalone notebook and are kept as-is for traceability; the regression
+> pipeline must be re-pointed at `src.data.load.load_h2` +
+> `src.data.split.load_split` (filtering applied post-split inside the task)
+> before Milestone 2. Member 2 owns this change; Member 6 flagged it. The full
+> rationale and the agreed order of operations are in
+> [`docs/decisions/data-handling-and-split.md`](../decisions/data-handling-and-split.md).
 
 ---
 
