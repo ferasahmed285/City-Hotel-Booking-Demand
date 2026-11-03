@@ -1,0 +1,32 @@
+\section{Member contributions}
+\label{sec:contributions}
+
+Grades are individual and informed by verifiable GitHub contributions. The
+table lists each member's workstream and the concrete Milestone~1 artifacts
+committed so far. Rows marked \emph{pending} have no committed Milestone~1
+deliverable yet. Names and GitHub handles are filled in by each member in their
+own guide under \code{docs/members/}.
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{p{1.6cm} p{4.2cm} p{8.0cm}}
+\toprule
+\textbf{Member} & \textbf{Workstream} & \textbf{Milestone 1 contribution (committed)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Member} & \textbf{Workstream} & \textbf{Milestone 1 contribution (committed)} \\
+\midrule
+\endhead
+Member 1 & Data, preprocessing, PCA/LDA & \emph{Pending} --- EDA and preprocessing pipeline not yet committed. \\
+Member 2 & Regression (ADR) & Prediction point, feature/leakage notes, cleaning, preprocessing pipeline, and a Linear Regression baseline; \code{docs/members/MEMBER2.md} and a supplementary notebook under \code{notebook/}. (To reconcile with the shared split; see Section~\ref{sec:member2}.) \\
+Member 3 & Classification (IsCanceled) & \emph{Pending} --- baseline and leakage notes not yet committed. \\
+Member 4 & Clustering & \emph{Pending} --- baseline and leakage notes not yet committed. \\
+Member 5 & Evaluation, tuning, comparison, leakage audit & \emph{Pending} --- metrics module and merged leakage audit not yet committed. \\
+Member 6 & Infrastructure, application, quality & Repository, config, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with persisted indices and metadata; \code{analyze} CLI and dataset summary; 24-test suite; decision note and member-guide scaffolding. \\
+\bottomrule
+\end{longtable}
+
+\inlinenote{This table reflects committed work on the \code{feras}/\code{main}
+branches as of the assembly date. It must be updated as the pending sections
+land, and names/handles added, before submission. Do not record contributions
+that have not actually been committed.}

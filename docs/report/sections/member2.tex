@@ -1,0 +1,88 @@
+\section{Regression --- ADR (Member~2)}
+\label{sec:member2}
+
+\emph{Author: Member~2 (Regression, Task~A). Assembled by Member~6 from
+\code{docs/members/MEMBER2.md} and the supplementary notebook under
+\code{notebook/}. Numbers are reproduced as Member~2 reported them; the
+integration caveat at the end of this section flags where they must be
+reconciled with the shared split before Milestone~2.}
+
+\subsection{Task and prediction point}
+
+The target is the Average Daily Rate (\code{ADR}), the revenue per occupied room
+per night. The stated prediction point is \textbf{booking-creation time} (when
+the booking enters the property-management system). Any variable recorded,
+assigned, or updated after booking creation is excluded to prevent leakage.
+
+\subsection{Feature selection and leakage audit}
+
+Nine columns are dropped: the target \code{ADR}; the direct post-stay proxies
+\code{ReservationStatus} and \code{ReservationStatusDate}; the future-outcome
+field \code{IsCanceled}; \code{AssignedRoomType} (assigned at check-in, whereas
+pricing follows \code{ReservedRoomType}); the evolving fields
+\code{BookingChanges} and \code{DaysInWaitingList}; and the high-noise
+identifiers \code{Company} ($>94\%$ missing) and \code{Agent}. The remaining
+\textbf{22 predictors} are 14 numeric (\code{LeadTime}, \code{ArrivalDateYear},
+\code{ArrivalDateWeekNumber}, \code{ArrivalDateDayOfMonth},
+\code{StaysInWeekendNights}, \code{StaysInWeekNights}, \code{Adults},
+\code{Children}, \code{Babies}, \code{IsRepeatedGuest},
+\code{PreviousCancellations}, \code{PreviousBookingsNotCanceled},
+\code{RequiredCarParkingSpaces}, \code{TotalOfSpecialRequests}) and 8
+categorical (\code{ArrivalDateMonth}, \code{Meal}, \code{Country},
+\code{MarketSegment}, \code{DistributionChannel}, \code{ReservedRoomType},
+\code{DepositType}, \code{CustomerType}).
+
+\subsection{Data cleaning (as reported)}
+
+Member~2 applied four domain-motivated filters removing 198 unique rows
+(79{,}330 $\rightarrow$ 79{,}132): one extreme \code{ADR}~$\ge$~\euro5{,}000
+typo; 167 zero-guest ``ghost'' bookings; 26 Online-TA micro-rates
+($0<\text{ADR}<$~\euro10); and 8 room-type price spikes.
+
+\subsection{Preprocessing pipeline}
+
+A \code{ColumnTransformer} combines a numeric pipeline
+(\code{SimpleImputer(median)} $\rightarrow$ \code{StandardScaler}) and a
+categorical pipeline (\code{SimpleImputer(most\_frequent)} $\rightarrow$
+\code{OneHotEncoder(handle\_unknown="ignore")}). Transformers are fitted on the
+training partition only; validation and test are transformed, never refitted.
+
+\subsection{Milestone 1 baseline result}
+
+Baseline model: ordinary least-squares Linear Regression (untuned), evaluated on
+the validation set.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrl}
+\toprule
+Metric & Value & Interpretation \\
+\midrule
+MAE  & \euro17.15 & mean absolute rate error \\
+RMSE & \euro24.29 & penalises larger deviations \\
+$R^2$ & 0.6185 & booking-time attributes explain $\approx$62\% of rate variance \\
+\bottomrule
+\end{tabular}
+\caption{Member~2 Milestone~1 baseline (Linear Regression, validation set).
+These numbers were produced on Member~2's standalone split; see the caveat.}
+\label{tab:reg-baseline}
+\end{table}
+
+\subsection{Planned for Milestone 2}
+
+At least three model families with baseline and tuned configurations (Random
+Forest, gradient boosting), hyperparameter search (\code{GridSearchCV}),
+\code{log1p(ADR)} target-transform experiments, PCA integration with Member~1,
+and a saved \code{.joblib} inference artifact with a prediction page.
+
+\inlinenote{\textbf{Integration caveat (Member~6).} The baseline above was
+produced in a standalone notebook that downloads the CSV, filters 198 rows
+\emph{before} splitting, and calls \code{train\_test\_split} directly, giving a
+55{,}392 / 11{,}870 / 11{,}870 split. This diverges from the binding shared
+split (55{,}531 / 11{,}899 / 11{,}900 on the full 79{,}330 rows; see
+Table~\ref{tab:split}). Before Milestone~2 the regression pipeline must consume
+the shared split via \code{src.data.load.load\_h2} + \code{src.data.split.load\_split},
+with any row filtering applied \emph{after} the split and distribution-based
+trims derived from training rows only. The metrics in
+Table~\ref{tab:reg-baseline} will change when recomputed on the shared split.
+Full rationale: \code{docs/decisions/data-handling-and-split.md}.}

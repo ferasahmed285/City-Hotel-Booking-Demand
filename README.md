@@ -149,6 +149,7 @@ and invalid commands).
 │   ├── reference/    # Converted Markdown specifications
 │   ├── source/       # Original PDF specifications
 │   └── members/      # Per-member operating guides
+├── notebook/         # Supplementary exploratory notebooks (not the main solution)
 ├── src/
 │   ├── analysis/     # Dataset summary used by the CLI and app
 │   ├── data/         # Loader, schema validation, shared split
@@ -171,7 +172,10 @@ and invalid commands).
 - [Project description](docs/reference/CSE382_Project_Description_Milestones.md)
 - [Team work division](docs/reference/CSE382_Team_Work_Division.md)
 - [Milestone 1 deadlines](docs/reference/CSE382_M1_Deadlines.md)
+- [Member operating guides](docs/members/README.md)
 - [Member 6 operating guide](docs/members/MEMBER6.md)
+- [Member 2 operating guide (ADR regression)](docs/members/MEMBER2.md)
+- [Decision: data loading, splitting, and row filtering](docs/decisions/data-handling-and-split.md)
 - Original PDFs: [`docs/source/`](docs/source/)
 
 The reference Markdown was checked against the source PDFs on 29 October 2026.
@@ -198,6 +202,19 @@ dropped automatically.
 - Record the submission commit SHA with the submitted ZIP at the internal
   freeze.
 
+## Milestone 1 submission
+
+- Repository: <https://github.com/ferasahmed285/City-Hotel-Booking-Demand>
+- Submitted branch: `feras` (fast-forward merged to `main`)
+- Submitted commit SHA: the HEAD of `feras` at the internal freeze; obtain it
+  with `git rev-parse HEAD` and record it alongside the submitted archive.
+
+The submitted commit SHA identifies the exact revision frozen for the
+Milestone 1 submission. Because a commit cannot contain its own hash, the SHA
+is read from `git rev-parse HEAD` on the submitted branch rather than embedded
+here. Trained models and fitted pipelines are excluded from the submission
+archive; they are generated locally and kept for the live discussion.
+
 ## Status
 
 Repository structure and the initial documentation are committed as `1493638`.
@@ -210,7 +227,20 @@ pushed to `origin/feras`, and the infrastructure is fast-forward merged to
 `de35a6b`. The M2 CLI commands, models, application, and report are still in
 progress. The team was notified in [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
 
-The attribution rewrite landed in `2e98bb8`, and both `feras` and `main` carry
-this status update. All commits now link to the repository owner's GitHub
-account; the working tree is clean and the 24-test suite passes. The re-sync
-notice is in the issue linked above.
+The attribution rewrite landed in `2e98bb8`. All commits link to the
+repository owner's or the contributing teammate's GitHub account, and the
+24-test suite passes. The re-sync notice is in the issue linked above.
+
+On 3 November 2026 the infrastructure was re-verified on branch `feras` (from
+commit `3b5aef8`): `python -m pytest` reports 24 passing tests,
+`python -m src.data.prepare` reproduces the 55,531 / 11,899 / 11,900 split with
+seed 42, and `python main.py analyze` writes the dataset summary and confirms
+the cancellation/status consistency rule. On the same day, `origin/main` was
+fast-forward merged into `feras`, adding Member 2's regression Milestone 1 work
+— `docs/members/MEMBER2.md` (commit `b19c449`) and a supplementary regression
+walkthrough notebook under `notebook/` (commit `ed8e721`). After the merge
+`feras` and `origin/main` point at the same commit (`b19c449`); `feras` leads
+`origin/feras` by those two commits until it is pushed. The remaining
+Milestone 1 Member 6 items are the LaTeX report sections, Member 1's
+pull-request review, and the submission archive plus clean-extraction smoke
+test (scheduled for 5 November 2026).

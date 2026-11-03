@@ -6,7 +6,7 @@ Read this file before changing code, data, experiments, or documentation. It sum
 
 > **Quick start for a new agent:** read §1–§3, identify the task and owner in §9, confirm the prediction-point and leakage rules in §6–§7, inspect the repository, then implement in small modular steps with tests. Never use the final test set for tuning or repeated model selection.
 
-> **Implementation snapshot (29 October 2026):** the H2 loader, shared split, bootstrap, and `analyze` CLI are implemented. `python -m src.data.prepare`, `python main.py --help`, `python main.py analyze`, and `python -m pytest` work; the 24 schema/split/config/CLI tests pass. The M2 commands (`train`, `tune`, `evaluate`, `cluster`, `predict`), models, application, and report are not implemented yet. The current work is committed and pushed on `feras` (latest code commit `bc3b758`) and fast-forward merged to `main` on 29 October 2026. The attribution rewrite landed in `2e98bb8`; both `feras` and `main` are synchronized, all commits link to the repository owner's GitHub account, and the 24-test suite passes.
+> **Implementation snapshot (3 November 2026):** the H2 loader, shared split, bootstrap, and `analyze` CLI are implemented. `python -m src.data.prepare`, `python main.py --help`, `python main.py analyze`, and `python -m pytest` work; the 24 schema/split/config/CLI tests pass (re-verified 3 November 2026 from commit `3b5aef8` on `feras`). The M2 commands (`train`, `tune`, `evaluate`, `cluster`, `predict`), models, application, and report are not implemented yet. On 3 November 2026, `origin/main` was fast-forward merged into `feras`, bringing in Member 2's regression Milestone 1 work: `docs/members/MEMBER2.md` (commit `b19c449`) and a supplementary regression walkthrough notebook under `notebook/` (commit `ed8e721`). After this merge `feras` and `origin/main` point at the same commit (`b19c449`); `feras` is ahead of `origin/feras` by those two commits until pushed. The earlier infrastructure work remains committed on `feras` and merged to `main` on 29 October 2026; the attribution rewrite landed in `2e98bb8`, all commits link to the repository owner's or the contributing teammate's GitHub account, and the 24-test suite passes. The remaining Milestone 1 Member 6 items are the LaTeX report sections, Member 1's pull-request review, and the submission archive plus clean-extraction smoke test (scheduled for 5 November 2026).
 
 ---
 
@@ -132,6 +132,7 @@ project/
 ├── docs/
 │   ├── reference/    # Converted Markdown specifications
 │   └── source/       # Original PDFs
+├── notebook/         # Supplementary exploratory notebooks (not the main solution)
 ├── src/
 │   ├── analysis/     # Dataset summary used by the CLI and app
 │   ├── data/

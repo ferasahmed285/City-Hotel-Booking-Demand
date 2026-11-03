@@ -1,0 +1,88 @@
+% CSE382 — City Hotel (H2) Booking Demand
+% Milestone 1 progress report (assembled)
+%
+% Build:  pdflatex report.tex   (run twice for the table of contents)
+%
+% Structure: this master file sets up the document and \input{}s one file per
+% member section from sections/. Each member owns and edits their own file;
+% Member 6 assembles this master and writes sections/member6.tex. Keep every
+% claim verifiable against the repository — do not fabricate results.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}  % provides \texteuro
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!60!black,
+  citecolor=black
+}
+
+% Monospace inline helper for identifiers, paths, and commands.
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Euro sign via textcomp (avoids depending on eurosym/marvosym).
+\providecommand{\euro}{\texteuro}
+
+% Callout for integration / caveat notes.
+\definecolor{notegray}{gray}{0.95}
+\newcommand{\inlinenote}[1]{%
+  \par\noindent\colorbox{notegray}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\small #1\end{minipage}}\par}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+\title{CSE382 --- City Hotel (H2) Booking Demand\\[0.3em]
+  \large Milestone 1 Progress Report}
+\author{Team of six --- see the contributions table in Section~\ref{sec:contributions}}
+\date{Milestone 1 --- due 5 November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+This report documents the Milestone~1 state of the City Hotel (H2) booking-demand
+project: repository and reproducibility infrastructure, the read-only data loader
+and schema validation, the single shared train/validation/test split, exploratory
+data analysis, the per-task prediction points and preliminary leakage audit, and
+the initial untuned baseline experiments for regression, classification, and
+clustering. It reports only work that has actually been run against
+\code{data/H2.csv}; items not yet implemented are marked as planned for
+Milestone~2. Each section is authored by its owning member.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+\input{sections/overview}
+\input{sections/member6}   % Infrastructure, reproducibility, data/split, infra leakage controls
+\input{sections/member1}   % Data, preprocessing, PCA/LDA (placeholder until authored)
+\input{sections/member2}   % Regression (ADR)
+\input{sections/member3}   % Classification (IsCanceled) (placeholder until authored)
+\input{sections/member4}   % Clustering (placeholder until authored)
+\input{sections/member5}   % Evaluation, tuning, comparison, leakage audit (placeholder)
+\input{sections/contributions}
+\input{sections/remaining-plan}
+
+\end{document}
