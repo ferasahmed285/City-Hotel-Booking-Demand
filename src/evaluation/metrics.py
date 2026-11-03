@@ -31,7 +31,7 @@ def regression_metrics(y_true, y_pred):
         "R2": float(r2)
     }
 
-def classification_metrics(y_true, y_pred, y_proba=None):
+def classification_metrics(y_true, y_pred, y_score=None):
     """
     Evaluate binary cancellation predictions.
 
@@ -56,13 +56,13 @@ def classification_metrics(y_true, y_pred, y_proba=None):
         "pr_auc": None,
     }
 
-    if y_proba is not None:
+    if y_score is not None:
         if len(np.unique(y_true)) == 2:
             results["roc_auc"] = float(
-                roc_auc_score(y_true, y_proba)
+                roc_auc_score(y_true, y_score)
             )
             results["pr_auc"] = float(
-                average_precision_score(y_true, y_proba)
+                average_precision_score(y_true, y_score)
             )
 
     return results
