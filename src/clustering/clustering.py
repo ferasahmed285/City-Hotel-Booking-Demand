@@ -28,14 +28,18 @@ from sklearn.metrics import (
 )
 
 warnings.filterwarnings("ignore")
+# ============================================================
+# PROJECT PATHS
+# ============================================================
 
-
+BASE_DIR = Path(__file__).resolve().parents[2]
+CONFIG_FILE = BASE_DIR / "config.yaml"
+# 
 # ============================================================
 # 1. LOAD AND VALIDATE CONFIGURATION
 # ============================================================
 
-BASE_DIR = Path(__file__).resolve().parent
-CONFIG_FILE = BASE_DIR / "config.yaml"
+# Always locate the project root, even when this script is inside src/clustering
 
 if not CONFIG_FILE.exists():
     raise FileNotFoundError(
@@ -53,6 +57,7 @@ if not isinstance(CONFIG, dict) or not CONFIG:
 
 REQUIRED_SECTIONS = [
     "project",
+    "data",
     "paths",
     "random",
     "cleaning",
@@ -66,7 +71,6 @@ REQUIRED_SECTIONS = [
     "stability",
     "feature_decisions",
 ]
-
 missing_sections = [
     section
     for section in REQUIRED_SECTIONS
@@ -89,10 +93,7 @@ print("Configuration loaded successfully.")
 RANDOM_STATE = CONFIG["random"]["random_state"]
 RANDOM_SEEDS = CONFIG["random"]["seeds"]
 
-DATA_FILE = (
-    BASE_DIR
-    / CONFIG["paths"]["data_file"]
-)
+DATA_FILE = BASE_DIR / CONFIG["data"]["path"]
 
 OUTPUT_DIR = (
     BASE_DIR
@@ -225,7 +226,7 @@ AGG_MAX_K = (
 if not DATA_FILE.exists():
     raise FileNotFoundError(
         f"Dataset not found: {DATA_FILE}\n"
-        "Place H2.csv in the same folder as clustering.py."
+       "Check that data/H2.csv exists in the project folder."
     )
 
 df = pd.read_csv(DATA_FILE)
