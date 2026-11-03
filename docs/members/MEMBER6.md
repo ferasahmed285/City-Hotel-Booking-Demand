@@ -4,7 +4,7 @@
 **Role:** Infrastructure, Application, Quality
 **Load:** 48 h total — 19 h M1, 29 h M2, plus about 4 h for teach-back before the final discussion
 **Branch:** `feras` · **Reviewer:** Member 5 · **You review:** Member 1
-**Status date:** Thursday, 29 October 2026
+**Status date:** Tuesday, 3 November 2026
 
 > **Scope:** this file contains only Member 6's deliverables, interfaces, review duties, and inputs. It is not a copy of the project specification. The authoritative documents are `docs/reference/CSE382_Project_Description_Milestones.md`, `docs/reference/CSE382_Team_Work_Division.md`, and `docs/reference/CSE382_M1_Deadlines.md`. If this guide conflicts with them, the reference documents win.
 >
@@ -62,17 +62,17 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 
 ---
 
-## 2. Current state — Thursday, 29 October 2026
+## 2. Current state — Tuesday, 3 November 2026
 
 | Member 6 item | Status | Notes |
 |---|---|---|
 | Repository structure, docs, and PDF review | Done | Structure/docs committed as `1493638`; Markdown checked against the PDFs 29 Oct and six-member notes committed as `5bb0d19`; both pushed to `origin/feras` |
 | `config.yaml` | Done | Seed, targets, split strategy/paths, output paths |
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
-| `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility; submission SHA is added at freeze |
+| `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
 | Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
-| Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass; leakage, inference, and app tests come with those features |
+| Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass (re-verified 3 Nov from commit `3b5aef8`); leakage, inference, and app tests come with those features |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
 | Progress-report assembly + contributions table | Not started | Due Tue 3 Nov |
@@ -80,11 +80,11 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
-| Working tree | Clean | Loader, split, tests, config, CLI, and docs committed and pushed to `origin/feras` and `origin/main`; split metadata records `de35a6b` |
-| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; issue #2 records the collaborator re-sync notice |
-| Teammate branches | Input | `origin/ADR-EDA-distribution,-outliers,-invalid-values` and `origin/clustering` contain work from 26 Oct; inspect before integrating; do not overwrite |
+| Working tree | feras ahead of origin/feras by 2 | Infrastructure (loader, split, tests, config, CLI, docs) committed and pushed to `origin/feras` and `origin/main`; on 3 Nov `origin/main` was fast-forward merged into `feras`, adding Member 2's `docs/members/MEMBER2.md` (`b19c449`) and a supplementary notebook under `notebook/` (`ed8e721`); these two commits are not yet pushed to `origin/feras`. Split metadata records `de35a6b` |
+| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; Member 2's merged commits are authored by `asuexams@gmail.com`; issue #2 records the collaborator re-sync notice |
+| Teammate branches | Input | Member 2's regression Milestone 1 work (report section + Colab notebook) reached `origin/main` on 3 Nov and is now merged into `feras`; inspect other teammate branches before integrating; do not overwrite |
 
-> **Next action:** draft the Member 6 report section (due Mon 2 Nov), then assemble the progress report and member-contributions table (due Tue 3 Nov). After the M1 freeze, start the M2 app shell and remaining CLI commands.
+> **Next action:** write the Member 6 report sections in LaTeX inside this repository (planned for later today, 3 November). Remaining Member 6 M1 items: review Member 1's pull request when open, then on 5 November build the submission archive (excluding trained models and fitted pipelines) and run the clean-extraction smoke test. After the M1 freeze, start the M2 app shell and remaining CLI commands.
 
 ---
 
@@ -426,9 +426,9 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [ ] Member 6 report section drafted
 - [ ] Member 1's PR reviewed
 - [x] README has setup and exact run commands
-- [ ] README includes GitHub URL and submitted commit SHA
-- [ ] ZIP built without trained models or fitted pipelines
-- [ ] Clean-extraction smoke test passed
+- [x] README includes GitHub URL and a Milestone 1 submission section (submitted commit SHA read from `git rev-parse HEAD` at freeze)
+- [ ] ZIP built without trained models or fitted pipelines (scheduled 5 Nov)
+- [ ] Clean-extraction smoke test passed (scheduled 5 Nov)
 
 ---
 
