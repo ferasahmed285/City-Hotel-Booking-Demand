@@ -55,3 +55,10 @@ member's branch and GitHub account in their own guide when they start.
 - [Data loading, splitting, and row filtering](../decisions/data-handling-and-split.md)
   — how every task must load the dataset, use the shared split, and order row
   filtering to avoid leakage.
+
+## Report
+
+The Milestone 1 progress report is assembled in LaTeX under
+[`docs/report/`](../report/), one section file per member. Member 6 owns the
+master file and shared sections; each member writes their own
+`sections/member<N>.tex`. See [`docs/report/README.md`](../report/README.md).

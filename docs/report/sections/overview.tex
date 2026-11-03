@@ -1,0 +1,28 @@
+\section{Project overview}
+\label{sec:overview}
+
+The project builds an end-to-end machine-learning solution on the City Hotel
+(H2) booking-demand dataset (\code{data/H2.csv}; 79{,}330 bookings, 31 source
+variables, arrivals from July~2015 to August~2017). Three learning tasks are
+required:
+
+\begin{itemize}[nosep]
+  \item \textbf{Regression} --- predict the Average Daily Rate (\code{ADR}).
+  \item \textbf{Classification} --- predict cancellation (\code{IsCanceled}).
+  \item \textbf{Clustering} --- unsupervised grouping of bookings, with PCA and
+        LDA as dimensionality-reduction studies.
+\end{itemize}
+
+Milestone~1 covers repository and reproducibility setup, data understanding and
+EDA, per-task prediction points and a preliminary leakage audit, a reproducible
+split strategy, reusable preprocessing, and at least one untuned baseline per
+task. The final test set is reserved and untouched; all tuning and model
+selection in later milestones use training and validation data only.
+
+\paragraph{Binding rules (summary).} H2 only (no merge with H1); the raw CSV is
+immutable; one shared train/validation/test split for every task; data-dependent
+preprocessing is fitted on training rows only; fixed random seeds; saved
+artifacts for inference; no fabricated results or commit history. The
+authoritative requirements are in
+\code{docs/reference/CSE382\_Project\_Description\_Milestones.md} and the
+operating rules in \code{AGENT.md}.

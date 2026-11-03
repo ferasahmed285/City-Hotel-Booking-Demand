@@ -75,8 +75,8 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass (re-verified 3 Nov from commit `3b5aef8`); leakage, inference, and app tests come with those features |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
-| Progress-report assembly + contributions table | Not started | Due Tue 3 Nov |
-| Member 6 report section | Not started | Due Mon 2 Nov |
+| Progress-report assembly + contributions table | In progress | LaTeX report scaffolded at `docs/report/`; contributions table drafted; pending members' sections are placeholders |
+| Member 6 report section | Done | `docs/report/sections/member6.tex` — infrastructure, reproducibility, data/split, and infrastructure leakage controls |
 | App shell and M2 CLI commands | Not started | M2 work |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
@@ -84,7 +84,14 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; Member 2's merged commits are authored by `asuexams@gmail.com`; issue #2 records the collaborator re-sync notice |
 | Teammate branches | Input | Member 2's regression Milestone 1 work (report section + Colab notebook) reached `origin/main` on 3 Nov and is now merged into `feras`; inspect other teammate branches before integrating; do not overwrite |
 
-> **Next action:** write the Member 6 report sections in LaTeX inside this repository (planned for later today, 3 November). Remaining Member 6 M1 items: review Member 1's pull request when open, then on 5 November build the submission archive (excluding trained models and fitted pipelines) and run the clean-extraction smoke test. After the M1 freeze, start the M2 app shell and remaining CLI commands.
+> **Next action:** the Member 6 report section is written in LaTeX at
+> `docs/report/sections/member6.tex`, and the report is assembled in
+> `docs/report/report.tex` (Member 2's section integrated; Members 1, 3, 4, 5
+> are placeholders awaiting their authors). Remaining Member 6 M1 items: review
+> Member 1's pull request when open, collect the pending sections, and on
+> 5 November build the submission archive (excluding trained models and fitted
+> pipelines) and run the clean-extraction smoke test. After the M1 freeze, start
+> the M2 app shell and remaining CLI commands.
 
 ---
 
@@ -423,7 +430,7 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] Changes committed and pushed to `feras`
 - [x] Team notified that the loader and split are ready ([issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2))
 - [ ] Progress report assembled with member-contributions table
-- [ ] Member 6 report section drafted
+- [x] Member 6 report section drafted (`docs/report/sections/member6.tex`)
 - [ ] Member 1's PR reviewed
 - [x] README has setup and exact run commands
 - [x] README includes GitHub URL and a Milestone 1 submission section (submitted commit SHA read from `git rev-parse HEAD` at freeze)
