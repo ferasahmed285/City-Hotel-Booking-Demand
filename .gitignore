@@ -73,7 +73,10 @@ artifacts/*
 !artifacts/.gitkeep
 outputs/*
 !outputs/.gitkeep
-
+!outputs/clustering_results/
+outputs/clustering_results/*
+!outputs/clustering_results/*.csv
+!outputs/clustering_results/*.png
 # ---------------------------------------------------------------------------
 # Trained models, split arrays, and submission archives
 # ---------------------------------------------------------------------------
