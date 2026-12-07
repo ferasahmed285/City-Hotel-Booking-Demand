@@ -1,0 +1,33 @@
+﻿{
+    "generated_at":  "2026-12-07T21:38:31.584285Z",
+    "n_rows_used":  79163,
+    "feature_subset":  "outputs/clustering_results/final_clustering/selected_clustering_features.csv",
+    "selected_algorithm":  "KMeans",
+    "selected_k":  4,
+    "selection_reason":  "K=4 is the fixed project decision for the final K-Means model. Other K values are evaluated for diagnostic comparison and do not replace the predetermined value.",
+    "algorithms_compared":  [
+                                "KMeans",
+                                "Agglomerative",
+                                "GMM"
+                            ],
+    "metrics_table":  "outputs/clustering_results/final_clustering/all_algorithms_comparison.csv",
+    "k_selection":  {
+                        "table":  "outputs/clustering_results/run_20261207_233428_371164/kmeans_k_selection.csv",
+                        "selected_k":  4,
+                        "range":  [
+                                      2,
+                                      10
+                                  ]
+                    },
+    "figures":  {
+                    "pca_2d":  "outputs/clustering_results/final_clustering/final_clusters_pca.png",
+                    "dendrogram":  "outputs/clustering_results/final_clustering/agglomerative_dendrogram.png",
+                    "elbow":  "outputs/clustering_results/final_clustering/kmeans_elbow.png",
+                    "silhouette":  "outputs/clustering_results/final_clustering/kmeans_silhouette.png"
+                },
+    "profiles":  {
+                     "numeric":  "outputs/clustering_results/final_clustering/final_numeric_means_k4.csv",
+                     "categorical":  "outputs/clustering_results/final_clustering/final_categorical_modes_k4.csv",
+                     "sizes":  "outputs/clustering_results/final_clustering/final_cluster_sizes_k4.csv"
+                 }
+}
