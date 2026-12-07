@@ -1,0 +1,30 @@
+Feature,Decision,Reason
+LeadTime,Include,Represents the time between booking and arrival.
+TotalStay,Include engineered feature,Combines weekday and weekend nights.
+Adults,Include,Represents the number of adult guests.
+Children,Include,Represents the number of children.
+Babies,Include,Represents the number of babies.
+PreviousCancellations,Include,Represents historical cancellation behavior.
+PreviousBookingsNotCanceled,Include,Represents historical bookings that were not canceled.
+ADR,Include,Represents the average daily room rate.
+ArrivalDateMonth,Include,Captures seasonal booking patterns.
+Meal,Include,Captures meal-plan preferences.
+MarketSegment,Include,Captures the market segment.
+DistributionChannel,Include,Captures the booking distribution channel.
+IsRepeatedGuest,Include,Distinguishes repeated guests from new guests.
+ReservedRoomType,Include,Captures the reserved room type.
+DepositType,Include,Captures the deposit policy.
+CustomerType,Include,Captures the customer classification.
+HasCompany,Include engineered feature,Indicates whether a company identifier is recorded.
+HasAgent,Include engineered feature,Indicates whether an agent identifier is recorded.
+IsCanceled,Exclude,Excluded to avoid defining segments using the cancellation outcome.
+ReservationStatus,Exclude,May contain post-booking outcome information.
+ReservationStatusDate,Exclude,May contain information recorded after booking.
+AssignedRoomType,Exclude,May reflect later operational decisions.
+BookingChanges,Exclude,May reflect changes after the initial booking.
+RequiredCarParkingSpaces,Exclude,Excluded from the current selected feature set.
+TotalOfSpecialRequests,Exclude,Excluded along with its derived feature.
+HasSpecialRequests,Exclude,Derived from TotalOfSpecialRequests.
+TotalGuests,Exclude,"Duplicates information in Adults, Children, and Babies."
+StaysInWeekendNights,Exclude,Represented by TotalStay.
+StaysInWeekNights,Exclude,Represented by TotalStay.

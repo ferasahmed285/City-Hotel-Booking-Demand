@@ -1,0 +1,4 @@
+Cluster,ArrivalDateMonth,Meal,MarketSegment,DistributionChannel,IsRepeatedGuest,ReservedRoomType,DepositType,CustomerType
+0,August,BB,Online TA,TA/TO,0,A,No Deposit,Transient
+1,October,BB,Offline TA/TO,TA/TO,0,A,No Deposit,Transient
+2,August,BB,Online TA,TA/TO,0,A,No Deposit,Transient
