@@ -2,12 +2,13 @@
 # ============================================================
 # CSE382 - CITY HOTEL BOOKING DEMAND
 # Member 4 - Clustering Analysis
+# Milestone 2 Configuration
 # ============================================================
 
 project:
   name: "Hotel Booking Demand - Clustering Analysis"
   member: "Member 4"
-  milestone: "Milestone 1"
+  milestone: "Milestone 2"
   seed: 42
 
 # ============================================================
@@ -233,6 +234,36 @@ stability:
   k_values: [2, 3, 5]
 
 # ============================================================
+# GAUSSIAN MIXTURE MODEL (GMM)
+# ============================================================
+
+gmm:
+  baseline_components: 3
+  baseline_covariance_type: diag
+
+  optimization:
+    min_components: 2
+    max_components: 10
+
+    covariance_types:
+      - diag
+      - spherical
+      - tied
+
+  reg_covar: 0.000001
+  n_init: 3
+  max_iter: 200
+
+# ============================================================
+# DENDROGRAM
+# ============================================================
+
+dendrogram:
+  sample_size: 1000
+  linkage_method: ward
+  metric: euclidean
+
+# ============================================================
 # FEATURE DECISIONS
 # ============================================================
 
@@ -352,6 +383,10 @@ feature_decisions:
   StaysInWeekNights:
     decision: "Exclude"
     reason: "Represented by TotalStay."
+
+# ============================================================
+# GENERAL TUNING SETTINGS
+# ============================================================
 
 tuning:
   cv_folds: 5
