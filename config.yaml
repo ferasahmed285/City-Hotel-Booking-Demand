@@ -191,6 +191,25 @@ kmeans:
 stability:
   k_values: [2, 3, 5]
 
+gmm:
+  baseline_components: 3
+  baseline_covariance_type: diag
+  optimization:
+    min_components: 2
+    max_components: 10
+    covariance_types:
+      - diag
+      - spherical
+      - tied
+  reg_covar: 0.000001
+  n_init: 3
+  max_iter: 200
+
+dendrogram:
+  sample_size: 1000
+  linkage_method: ward
+  metric: euclidean
+
 feature_decisions:
   LeadTime:
     decision: "Include"

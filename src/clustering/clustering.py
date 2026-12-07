@@ -1,9 +1,10 @@
 
 # ============================================================
 # HOTEL BOOKING DEMAND - CLUSTERING ANALYSIS
-# Member 4 - Milestone 1
-# Final K-Means: K = 3
-# Shared Split: Train / Validation / Test
+# Member 4 - Milestone 2
+# Algorithms: K-Means, Agglomerative, Gaussian Mixture Model
+# Final K-Means K is FIXED = 4.
+# All analyses are retained. Plots are saved without displaying.
 # ============================================================
 
 import warnings
@@ -14,6 +15,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import yaml
 
+from scipy.cluster.hierarchy import linkage, dendrogram
+
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import (
     StandardScaler,
@@ -23,6 +26,7 @@ from sklearn.preprocessing import (
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.cluster import KMeans, AgglomerativeClustering
+from sklearn.mixture import GaussianMixture
 from sklearn.decomposition import PCA
 from sklearn.metrics import (
     silhouette_score,
@@ -41,7 +45,6 @@ warnings.filterwarnings("ignore")
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-
 CONFIG_FILE = BASE_DIR / "config.yaml"
 
 if not CONFIG_FILE.exists():
@@ -56,21 +59,11 @@ if not isinstance(CONFIG, dict):
     raise ValueError("Invalid configuration file.")
 
 REQUIRED_SECTIONS = [
-    "project",
-    "data",
-    "split",
-    "paths",
-    "random",
-    "cleaning",
-    "feature_engineering",
-    "features",
-    "preprocessing",
-    "outliers",
-    "analysis",
-    "plots",
-    "kmeans",
-    "stability",
-    "feature_decisions",
+    "project", "data", "split", "paths", "random",
+    "cleaning", "feature_engineering", "features",
+    "preprocessing", "outliers", "analysis", "plots",
+    "kmeans", "stability", "feature_decisions",
+    "gmm", "dendrogram"
 ]
 
 missing_sections = [
@@ -100,29 +93,40 @@ SPLIT_FILE = BASE_DIR / CONFIG["split"]["path"]
 OUTPUT_DIR = BASE_DIR / CONFIG["paths"]["output_dir"]
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-FINAL_K = 3
-
 MAX_METRIC_SAMPLE = CONFIG["analysis"]["max_metric_sample"]
 MAX_PCA_SAMPLE = CONFIG["analysis"]["max_pca_sample"]
-
 MAX_AGGLOMERATIVE_SAMPLE = (
     CONFIG["analysis"]["max_agglomerative_sample"]
 )
 
 PLOT_DPI = CONFIG["plots"]["dpi"]
 
+
+# -------------------------
+# K-Means configuration
+# -------------------------
+
 BASELINE_K = CONFIG["kmeans"]["baseline_k"]
 
 MIN_K = CONFIG["kmeans"]["optimization"]["min_k"]
 MAX_K = CONFIG["kmeans"]["optimization"]["max_k"]
 
-STABILITY_K_VALUES = CONFIG["stability"]["k_values"]
+# Final K-Means K is fixed.
+FIXED_K = 4
 
 MIN_ARI_MEAN = CONFIG["kmeans"]["selection"]["min_ari_mean"]
 MIN_ARI = CONFIG["kmeans"]["selection"]["min_ari"]
 
-MIN_CLUSTER_PERCENTAGE = (
-    CONFIG["kmeans"]["selection"]["min_cluster_percentage"]
+MIN_CLUSTER_PERCENTAGE = float(
+    CONFIG["kmeans"]["selection"].get(
+        "min_cluster_percentage", 1.0
+    )
+)
+
+MAX_CLUSTER_PERCENTAGE = float(
+    CONFIG["kmeans"]["selection"].get(
+        "max_cluster_percentage", 80.0
+    )
 )
 
 KMEANS_N_INIT_OPTIMIZATION = (
@@ -141,20 +145,13 @@ KMEANS_N_INIT_COMPARISON = (
     CONFIG["kmeans"]["n_init"]["comparison"]
 )
 
-GUEST_COLUMNS = CONFIG["cleaning"]["guest_columns"]
-ADR_MIN = CONFIG["cleaning"]["adr_min"]
-ADR_MAX = CONFIG["cleaning"]["adr_max"]
-MISSING_VALUES = CONFIG["cleaning"]["missing_values"]
+# Evaluate stability for every K in the analysis range.
+STABILITY_K_VALUES = list(range(MIN_K, MAX_K + 1))
 
-IQR_MULTIPLIER = CONFIG["outliers"]["iqr_multiplier"]
 
-LOG_SKEWNESS_THRESHOLD = (
-    CONFIG["outliers"]["log_skewness_threshold"]
-)
-
-LOG_CANDIDATES = CONFIG["outliers"]["log_candidates"]
-
-PCA_COMPONENTS = CONFIG["analysis"]["pca"]["components"]
+# -------------------------
+# Agglomerative configuration
+# -------------------------
 
 AGG_LINKAGE_METHODS = (
     CONFIG["analysis"]["agglomerative"]["linkage_methods"]
@@ -163,13 +160,107 @@ AGG_LINKAGE_METHODS = (
 AGG_MIN_K = CONFIG["analysis"]["agglomerative"]["min_k"]
 AGG_MAX_K = CONFIG["analysis"]["agglomerative"]["max_k"]
 
-if not (MIN_K <= FINAL_K <= MAX_K):
+
+# -------------------------
+# GMM configuration
+# -------------------------
+
+GMM_BASELINE_COMPONENTS = CONFIG["gmm"]["baseline_components"]
+
+GMM_BASELINE_COVARIANCE = CONFIG["gmm"].get(
+    "baseline_covariance_type", "diag"
+)
+
+GMM_MIN_COMPONENTS = (
+    CONFIG["gmm"]["optimization"]["min_components"]
+)
+
+GMM_MAX_COMPONENTS = (
+    CONFIG["gmm"]["optimization"]["max_components"]
+)
+
+GMM_COVARIANCE_TYPES = (
+    CONFIG["gmm"]["optimization"]["covariance_types"]
+)
+
+GMM_REG_COVAR = CONFIG["gmm"]["reg_covar"]
+GMM_N_INIT = CONFIG["gmm"]["n_init"]
+GMM_MAX_ITER = CONFIG["gmm"]["max_iter"]
+
+
+# -------------------------
+# Dendrogram configuration
+# -------------------------
+
+DENDROGRAM_SAMPLE_SIZE = CONFIG["dendrogram"]["sample_size"]
+DENDROGRAM_LINKAGE = CONFIG["dendrogram"]["linkage_method"]
+DENDROGRAM_METRIC = CONFIG["dendrogram"]["metric"]
+
+
+# -------------------------
+# Cleaning configuration
+# -------------------------
+
+GUEST_COLUMNS = CONFIG["cleaning"]["guest_columns"]
+ADR_MIN = CONFIG["cleaning"]["adr_min"]
+ADR_MAX = CONFIG["cleaning"]["adr_max"]
+MISSING_VALUES = CONFIG["cleaning"]["missing_values"]
+
+
+# -------------------------
+# Outlier configuration
+# -------------------------
+
+IQR_MULTIPLIER = CONFIG["outliers"]["iqr_multiplier"]
+LOG_SKEWNESS_THRESHOLD = (
+    CONFIG["outliers"]["log_skewness_threshold"]
+)
+LOG_CANDIDATES = CONFIG["outliers"]["log_candidates"]
+
+PCA_COMPONENTS = CONFIG["analysis"]["pca"]["components"]
+
+
+# -------------------------
+# Configuration validation
+# -------------------------
+
+if not (MIN_K <= BASELINE_K <= MAX_K):
     raise ValueError(
-        f"FINAL_K={FINAL_K} must be within "
-        f"the optimization range ({MIN_K}, {MAX_K})."
+        "Baseline K must be within the K-Means analysis range."
     )
 
-print(f"Final clustering K is fixed to: {FINAL_K}")
+if MIN_K < 2:
+    raise ValueError("Minimum K must be at least 2.")
+
+if MIN_K > MAX_K:
+    raise ValueError("Invalid K-Means analysis range.")
+
+if not (MIN_K <= FIXED_K <= MAX_K):
+    raise ValueError(
+        f"Fixed K={FIXED_K} must be within the "
+        f"K-Means analysis range ({MIN_K}-{MAX_K})."
+    )
+
+if AGG_MIN_K > AGG_MAX_K:
+    raise ValueError("Invalid Agglomerative K range.")
+
+if GMM_MIN_COMPONENTS > GMM_MAX_COMPONENTS:
+    raise ValueError("Invalid GMM component range.")
+
+if MIN_CLUSTER_PERCENTAGE < 0:
+    raise ValueError("Minimum cluster percentage cannot be negative.")
+
+if MAX_CLUSTER_PERCENTAGE > 100:
+    raise ValueError("Maximum cluster percentage cannot exceed 100.")
+
+if MIN_CLUSTER_PERCENTAGE >= MAX_CLUSTER_PERCENTAGE:
+    raise ValueError("Invalid cluster balance thresholds.")
+
+best_k = FIXED_K
+
+print("Configuration variables loaded.")
+print(f"Final K-Means K is fixed at: {FIXED_K}")
+print("K-Means analysis range:", f"{MIN_K} to {MAX_K}")
 
 
 # ============================================================
@@ -177,28 +268,22 @@ print(f"Final clustering K is fixed to: {FINAL_K}")
 # ============================================================
 
 if not DATA_FILE.exists():
-    raise FileNotFoundError(
-        f"Dataset not found: {DATA_FILE}"
-    )
+    raise FileNotFoundError(f"Dataset not found: {DATA_FILE}")
 
 if not SPLIT_FILE.exists():
-    raise FileNotFoundError(
-        f"Shared split not found: {SPLIT_FILE}"
-    )
+    raise FileNotFoundError(f"Shared split not found: {SPLIT_FILE}")
 
 df = load_h2(DATA_FILE)
 
 print("\nOriginal dataset shape:", df.shape)
 
-# Preserve original row indices before cleaning
 df["OriginalRowIndex"] = np.arange(len(df))
 
-# Load the shared project split
 SPLIT = load_split(SPLIT_FILE)
 
 if SPLIT.n_rows != len(df):
     raise ValueError(
-        "Shared split size does not match the dataset size."
+        "Shared split size does not match the original dataset."
     )
 
 print("\nShared split loaded successfully.")
@@ -207,7 +292,6 @@ print("Training rows:", len(SPLIT.train_idx))
 print("Validation rows:", len(SPLIT.validation_idx))
 print("Test rows:", len(SPLIT.test_idx))
 
-# Check that the split indices do not overlap
 train_set = set(SPLIT.train_idx)
 validation_set = set(SPLIT.validation_idx)
 test_set = set(SPLIT.test_idx)
@@ -223,7 +307,7 @@ if validation_set.intersection(test_set):
 
 if len(train_set | validation_set | test_set) != len(df):
     raise ValueError(
-        "Shared split does not cover the complete original dataset."
+        "Shared split does not cover the original dataset."
     )
 
 
@@ -233,7 +317,6 @@ if len(train_set | validation_set | test_set) != len(df):
 
 df.columns = df.columns.str.strip()
 
-# Clean text columns
 for col in df.select_dtypes(
     include=["object", "string"]
 ).columns:
@@ -244,14 +327,10 @@ for col in df.select_dtypes(
         .str.strip()
     )
 
-# Replace common missing-value representations
 df = df.replace(MISSING_VALUES, np.nan)
 
 
-# ------------------------------------------------------------
-# Remove bookings with no guests
-# ------------------------------------------------------------
-
+# Remove bookings with no guests.
 if (
     CONFIG["cleaning"]["remove_no_guest_bookings"]
     and all(col in df.columns for col in GUEST_COLUMNS)
@@ -279,10 +358,7 @@ if (
     df = df.loc[~no_guests].copy()
 
 
-# ------------------------------------------------------------
-# Validate ADR
-# ------------------------------------------------------------
-
+# Validate ADR.
 if (
     CONFIG["cleaning"]["validate_adr"]
     and "ADR" in df.columns
@@ -308,7 +384,6 @@ if (
 
     df = df.loc[~invalid_adr].copy()
 
-
 df = df.reset_index(drop=True)
 
 print("Cleaned dataset shape:", df.shape)
@@ -321,13 +396,12 @@ print("Cleaned dataset shape:", df.shape)
 feature_engineering = CONFIG["feature_engineering"]
 
 
-# ------------------------------------------------------------
 # TotalStay
-# ------------------------------------------------------------
-
 if feature_engineering["total_stay"]["enabled"]:
 
-    stay_columns = feature_engineering["total_stay"]["columns"]
+    stay_columns = (
+        feature_engineering["total_stay"]["columns"]
+    )
 
     if all(col in df.columns for col in stay_columns):
 
@@ -344,10 +418,7 @@ if feature_engineering["total_stay"]["enabled"]:
         )
 
 
-# ------------------------------------------------------------
 # TotalGuests
-# ------------------------------------------------------------
-
 if feature_engineering["total_guests"]["enabled"]:
 
     total_guest_columns = (
@@ -363,10 +434,7 @@ if feature_engineering["total_guests"]["enabled"]:
         )
 
 
-# ------------------------------------------------------------
 # HasCompany
-# ------------------------------------------------------------
-
 if feature_engineering["has_company"]["enabled"]:
 
     source_column = (
@@ -374,18 +442,12 @@ if feature_engineering["has_company"]["enabled"]:
     )
 
     if source_column in df.columns:
-
         df["HasCompany"] = (
-            df[source_column]
-            .notna()
-            .astype(int)
+            df[source_column].notna().astype(int)
         )
 
 
-# ------------------------------------------------------------
 # HasAgent
-# ------------------------------------------------------------
-
 if feature_engineering["has_agent"]["enabled"]:
 
     source_column = (
@@ -393,18 +455,12 @@ if feature_engineering["has_agent"]["enabled"]:
     )
 
     if source_column in df.columns:
-
         df["HasAgent"] = (
-            df[source_column]
-            .notna()
-            .astype(int)
+            df[source_column].notna().astype(int)
         )
 
 
-# ------------------------------------------------------------
 # HasSpecialRequests
-# ------------------------------------------------------------
-
 if feature_engineering["has_special_requests"]["enabled"]:
 
     source_column = (
@@ -422,7 +478,6 @@ if feature_engineering["has_special_requests"]["enabled"]:
             special_requests > 0
         ).astype(int)
 
-
 print("\nFeature engineering completed.")
 
 
@@ -431,9 +486,7 @@ print("\nFeature engineering completed.")
 # ============================================================
 
 numerical_features = CONFIG["features"]["numerical"].copy()
-
 categorical_features = CONFIG["features"]["categorical"].copy()
-
 excluded_features = CONFIG["features"]["excluded"].copy()
 
 numerical_features = [
@@ -464,7 +517,6 @@ print(categorical_features)
 print("\nExcluded features:")
 print(excluded_features)
 
-# Save selected feature list
 pd.DataFrame({
     "Feature": clustering_features,
     "Type": [
@@ -498,36 +550,32 @@ test_positions = np.flatnonzero(
     np.isin(original_indices, SPLIT.test_idx)
 )
 
-total_split_rows = (
+if (
     len(train_positions)
     + len(validation_positions)
     + len(test_positions)
-)
-
-if total_split_rows != len(df):
+    != len(df)
+):
     raise ValueError(
         "Some cleaned rows do not belong to the shared split."
     )
 
-if len(train_positions) == 0:
-    raise ValueError("No training rows found after cleaning.")
-
-if len(validation_positions) == 0:
-    raise ValueError("No validation rows found after cleaning.")
-
-if len(test_positions) == 0:
-    raise ValueError("No test rows found after cleaning.")
+if (
+    len(train_positions) == 0
+    or len(validation_positions) == 0
+    or len(test_positions) == 0
+):
+    raise ValueError(
+        "One of the data splits is empty after cleaning."
+    )
 
 print("\nShared split after cleaning:")
 print("Training rows:", len(train_positions))
 print("Validation rows:", len(validation_positions))
 print("Test rows:", len(test_positions))
 
-# Extract raw features for each split
 X_train = X_cluster.iloc[train_positions].copy()
-
 X_validation = X_cluster.iloc[validation_positions].copy()
-
 X_test = X_cluster.iloc[test_positions].copy()
 
 
@@ -557,7 +605,6 @@ for col in numeric_analysis.columns:
 
     q1 = valid.quantile(0.25)
     q3 = valid.quantile(0.75)
-
     iqr = q3 - q1
 
     lower_bound = q1 - IQR_MULTIPLIER * iqr
@@ -587,12 +634,10 @@ skew_outlier_table = pd.DataFrame(analysis_rows)
 
 if not skew_outlier_table.empty:
 
-    skew_outlier_table = (
-        skew_outlier_table.sort_values(
-            by="Skewness",
-            key=lambda values: values.abs(),
-            ascending=False
-        )
+    skew_outlier_table = skew_outlier_table.sort_values(
+        by="Skewness",
+        key=lambda values: values.abs(),
+        ascending=False
     )
 
     print(skew_outlier_table.to_string(index=False))
@@ -609,17 +654,11 @@ if not skew_outlier_table.empty:
 # 9. NUMERICAL DISTRIBUTION PLOTS
 # ============================================================
 
-distribution_features = [
-    col for col in numerical_features
-    if col in df.columns
-]
-
-if distribution_features:
+if numerical_features:
 
     n_cols = 3
-
     n_rows = int(
-        np.ceil(len(distribution_features) / n_cols)
+        np.ceil(len(numerical_features) / n_cols)
     )
 
     fig, axes = plt.subplots(
@@ -630,7 +669,7 @@ if distribution_features:
 
     axes = np.asarray(axes).reshape(-1)
 
-    for i, col in enumerate(distribution_features):
+    for i, col in enumerate(numerical_features):
 
         values = pd.to_numeric(
             df[col],
@@ -643,11 +682,17 @@ if distribution_features:
             edgecolor="black"
         )
 
-        axes[i].set_title(f"Distribution of {col}")
+        axes[i].set_title(
+            f"Distribution of {col}"
+        )
+
         axes[i].set_xlabel(col)
         axes[i].set_ylabel("Frequency")
 
-    for i in range(len(distribution_features), len(axes)):
+    for i in range(
+        len(numerical_features),
+        len(axes)
+    ):
         axes[i].axis("off")
 
     plt.tight_layout()
@@ -665,7 +710,7 @@ if distribution_features:
 # 10. PREPROCESSING
 # ============================================================
 
-# Select log-transformed features using TRAINING data only
+# Select log-transformed features using TRAINING data only.
 log_features = []
 
 for col in LOG_CANDIDATES:
@@ -699,10 +744,6 @@ print("\nOther numerical features:")
 print(regular_numeric_features)
 
 
-# ------------------------------------------------------------
-# Regular numerical pipeline
-# ------------------------------------------------------------
-
 numeric_imputation_strategy = (
     CONFIG["preprocessing"]["numeric_imputation"]["strategy"]
 )
@@ -719,11 +760,6 @@ regular_numeric_pipeline = Pipeline([
         StandardScaler()
     )
 ])
-
-
-# ------------------------------------------------------------
-# Log numerical pipeline
-# ------------------------------------------------------------
 
 log_numeric_pipeline = Pipeline([
     (
@@ -745,48 +781,22 @@ log_numeric_pipeline = Pipeline([
     )
 ])
 
-
-# ------------------------------------------------------------
-# Categorical pipeline
-# ------------------------------------------------------------
-
-categorical_imputation_strategy = (
-    CONFIG["preprocessing"]["categorical_imputation"]["strategy"]
-)
-
-categorical_fill_value = (
-    CONFIG["preprocessing"]["categorical_imputation"]["fill_value"]
-)
-
-one_hot_handle_unknown = (
-    CONFIG["preprocessing"]["one_hot_encoding"]["handle_unknown"]
-)
-
-one_hot_min_frequency = (
-    CONFIG["preprocessing"]["one_hot_encoding"]["min_frequency"]
-)
-
 categorical_pipeline = Pipeline([
     (
         "imputer",
         SimpleImputer(
-            strategy=categorical_imputation_strategy,
-            fill_value=categorical_fill_value
+            strategy=CONFIG["preprocessing"]["categorical_imputation"]["strategy"],
+            fill_value=CONFIG["preprocessing"]["categorical_imputation"]["fill_value"]
         )
     ),
     (
         "encoder",
         OneHotEncoder(
-            handle_unknown=one_hot_handle_unknown,
-            min_frequency=one_hot_min_frequency
+            handle_unknown=CONFIG["preprocessing"]["one_hot_encoding"]["handle_unknown"],
+            min_frequency=CONFIG["preprocessing"]["one_hot_encoding"]["min_frequency"]
         )
     )
 ])
-
-
-# ------------------------------------------------------------
-# Column Transformer
-# ------------------------------------------------------------
 
 transformers = []
 
@@ -820,27 +830,23 @@ preprocessor = ColumnTransformer(
 )
 
 
-# ------------------------------------------------------------
-# Fit on TRAINING only
-# ------------------------------------------------------------
-
+# Fit on TRAINING only.
 X_train_processed = preprocessor.fit_transform(X_train)
 
-# Transform validation and test without fitting
-X_validation_processed = preprocessor.transform(X_validation)
+# Transform validation and test without fitting.
+X_validation_processed = preprocessor.transform(
+    X_validation
+)
 
-X_test_processed = preprocessor.transform(X_test)
+X_test_processed = preprocessor.transform(
+    X_test
+)
 
-# Transform all cleaned rows for final cluster assignments
+# Transform all cleaned rows for final assignments.
 X_processed = preprocessor.transform(X_cluster)
 
 
-# ------------------------------------------------------------
-# Convert sparse matrices to dense arrays
-# ------------------------------------------------------------
-
 def to_dense_array(data):
-
     if hasattr(data, "toarray"):
         data = data.toarray()
 
@@ -857,10 +863,6 @@ X_test_processed = to_dense_array(X_test_processed)
 
 X_processed = to_dense_array(X_processed)
 
-
-# ------------------------------------------------------------
-# Validate processed data
-# ------------------------------------------------------------
 
 for name, matrix in [
     ("Training", X_train_processed),
@@ -890,12 +892,10 @@ X_cluster.to_csv(
 # 11. METRIC HELPER FUNCTIONS
 # ============================================================
 
-def get_metric_sample(
-    X,
-    max_sample=MAX_METRIC_SAMPLE
-):
+def get_metric_sample(X, max_sample):
     """
-    Create a reproducible sample for metric calculation.
+    Create a reproducible training-only sample
+    for evaluating all clustering algorithms.
     """
 
     if len(X) <= max_sample:
@@ -918,7 +918,6 @@ def evaluate_clustering(X, labels):
     """
 
     labels = np.asarray(labels)
-
     unique_labels = np.unique(labels)
 
     if (
@@ -931,8 +930,12 @@ def evaluate_clustering(X, labels):
         }
 
     return {
-        "Silhouette": silhouette_score(X, labels),
-        "DaviesBouldin": davies_bouldin_score(X, labels)
+        "Silhouette": float(
+            silhouette_score(X, labels)
+        ),
+        "DaviesBouldin": float(
+            davies_bouldin_score(X, labels)
+        )
     }
 
 
@@ -948,80 +951,161 @@ def cluster_size_statistics(labels):
     )
 
     return {
-        "SmallestClusterPercentage": float(percentages.min()),
-        "LargestClusterPercentage": float(percentages.max()),
-        "NumberOfClusters": int(percentages.size)
+        "SmallestClusterPercentage": float(
+            percentages.min()
+        ),
+        "LargestClusterPercentage": float(
+            percentages.max()
+        ),
+        "NumberOfClusters": int(
+            percentages.size
+        )
     }
 
 
-# Metric calculations use training data only
-X_metric, metric_indices = get_metric_sample(
-    X_train_processed
+def add_composite_ranking(
+    data,
+    metric_columns,
+    weights=None
+):
+    """
+    Rank candidate configurations using several metrics.
+    Lower total score means a better ranked configuration.
+    """
+
+    result = data.copy()
+
+    if weights is None:
+        weights = {
+            column: 1.0
+            for column in metric_columns
+        }
+
+    total_score = pd.Series(
+        0.0,
+        index=result.index
+    )
+
+    total_weight = 0.0
+
+    for column in metric_columns:
+
+        if column not in result.columns:
+            continue
+
+        weight = weights.get(column, 1.0)
+
+        if weight <= 0:
+            continue
+
+        ascending = column in [
+            "DaviesBouldin",
+            "BIC",
+            "LargestClusterPercentage"
+        ]
+
+        ranks = result[column].rank(
+            method="average",
+            ascending=ascending,
+            na_option="bottom"
+        )
+
+        total_score += ranks * weight
+        total_weight += weight
+
+    if total_weight == 0:
+        result["CompositeScore"] = np.nan
+    else:
+        result["CompositeScore"] = (
+            total_score / total_weight
+        )
+
+    return result
+
+
+# Use one common training-only sample for all algorithms.
+COMMON_METRIC_SAMPLE_SIZE = min(
+    MAX_METRIC_SAMPLE,
+    MAX_AGGLOMERATIVE_SAMPLE
 )
+
+X_metric, metric_indices = get_metric_sample(
+    X_train_processed,
+    COMMON_METRIC_SAMPLE_SIZE
+)
+
+X_agg = X_metric
+agg_indices = metric_indices
+
+print("\nCommon training metric sample size:", len(X_metric))
+print("All algorithms will use the same metric sample.")
 
 
 # ============================================================
-# 12. BASELINE K-MEANS
+# 12. K-MEANS: BASELINE
 # ============================================================
 
 print("\n" + "=" * 70)
-print("BASELINE K-MEANS")
+print("K-MEANS BASELINE")
 print("=" * 70)
 
-baseline_model = KMeans(
+baseline_kmeans = KMeans(
     n_clusters=BASELINE_K,
     random_state=RANDOM_STATE,
     n_init=KMEANS_N_INIT_OPTIMIZATION
 )
 
-# Fit on training data only
-baseline_train_labels = baseline_model.fit_predict(
+baseline_kmeans_labels = baseline_kmeans.fit_predict(
     X_train_processed
 )
 
-baseline_metrics = evaluate_clustering(
+baseline_kmeans_metric_labels = (
+    baseline_kmeans_labels[metric_indices]
+)
+
+baseline_kmeans_metrics = evaluate_clustering(
     X_metric,
-    baseline_train_labels[metric_indices]
+    baseline_kmeans_metric_labels
 )
 
-baseline_sizes = cluster_size_statistics(
-    baseline_train_labels
+baseline_kmeans_sizes = cluster_size_statistics(
+    baseline_kmeans_metric_labels
 )
 
-print("Baseline K:", BASELINE_K)
-print("Silhouette Score:", baseline_metrics["Silhouette"])
-print("Davies-Bouldin Index:", baseline_metrics["DaviesBouldin"])
+baseline_kmeans_row = {
+    "Algorithm": "KMeans",
+    "Configuration": "Baseline",
+    "K": BASELINE_K,
+    **baseline_kmeans_metrics,
+    **baseline_kmeans_sizes
+}
 
 print(
-    "Training cluster sizes:",
-    pd.Series(baseline_train_labels)
-    .value_counts()
-    .sort_index()
-    .to_dict()
+    pd.DataFrame([baseline_kmeans_row]).to_string(
+        index=False
+    )
 )
 
-pd.DataFrame([{
-    "K": BASELINE_K,
-    **baseline_metrics,
-    **baseline_sizes
-}]).to_csv(
+pd.DataFrame([baseline_kmeans_row]).to_csv(
     OUTPUT_DIR / "baseline_kmeans_metrics.csv",
     index=False
 )
 
 
 # ============================================================
-# 13. K-MEANS OPTIMIZATION
+# 13. K-MEANS: K ANALYSIS
 # ============================================================
 
 print("\n" + "=" * 70)
-print("K-MEANS OPTIMIZATION")
+print("K-MEANS K ANALYSIS")
 print("=" * 70)
 
-optimization_rows = []
-
+kmeans_optimization_rows = []
 kmeans_models = {}
 kmeans_labels = {}
+
+# Evaluate every K in the configured range.
+# The final K-Means model will always use FIXED_K = 4.
 
 for k in range(MIN_K, MAX_K + 1):
 
@@ -1031,23 +1115,24 @@ for k in range(MIN_K, MAX_K + 1):
         n_init=KMEANS_N_INIT_OPTIMIZATION
     )
 
-    # Fit on training data only
     train_labels = model.fit_predict(
         X_train_processed
     )
 
+    metric_labels = train_labels[metric_indices]
+
     metrics = evaluate_clustering(
         X_metric,
-        train_labels[metric_indices]
+        metric_labels
     )
 
     size_stats = cluster_size_statistics(
-        train_labels
+        metric_labels
     )
 
-    optimization_rows.append({
+    kmeans_optimization_rows.append({
         "K": k,
-        "Inertia": model.inertia_,
+        "Inertia": float(model.inertia_),
         **metrics,
         **size_stats
     })
@@ -1056,34 +1141,48 @@ for k in range(MIN_K, MAX_K + 1):
     kmeans_labels[k] = train_labels
 
 
-optimization_df = pd.DataFrame(optimization_rows)
+kmeans_optimization_df = pd.DataFrame(
+    kmeans_optimization_rows
+)
 
-print(optimization_df.to_string(index=False))
+print(
+    kmeans_optimization_df.to_string(index=False)
+)
 
-optimization_df.to_csv(
+kmeans_optimization_df.to_csv(
     OUTPUT_DIR / "kmeans_optimization_metrics.csv",
     index=False
 )
 
 
-# ------------------------------------------------------------
-# Elbow plot
-# ------------------------------------------------------------
+# -------------------------
+# Save Elbow plot without displaying it
+# -------------------------
 
-plt.figure(figsize=(8, 5))
+plt.figure(figsize=(9, 6))
 
 plt.plot(
-    optimization_df["K"],
-    optimization_df["Inertia"],
-    marker="o"
+    kmeans_optimization_df["K"],
+    kmeans_optimization_df["Inertia"],
+    marker="o",
+    linewidth=2,
+    markersize=7
 )
 
-plt.xlabel("Number of clusters (K)")
-plt.ylabel("Inertia")
+plt.xlabel("Number of Clusters (K)")
+plt.ylabel("Inertia (WCSS)")
 plt.title("K-Means Elbow Method")
 
-plt.xticks(range(MIN_K, MAX_K + 1))
-plt.grid(True)
+plt.xticks(
+    range(MIN_K, MAX_K + 1)
+)
+
+plt.grid(
+    True,
+    linestyle="--",
+    alpha=0.5
+)
+
 plt.tight_layout()
 
 plt.savefig(
@@ -1095,24 +1194,43 @@ plt.savefig(
 plt.close()
 
 
-# ------------------------------------------------------------
-# Silhouette plot
-# ------------------------------------------------------------
+# -------------------------
+# Save Silhouette plot without displaying it
+# -------------------------
 
-plt.figure(figsize=(8, 5))
+plt.figure(figsize=(9, 6))
 
 plt.plot(
-    optimization_df["K"],
-    optimization_df["Silhouette"],
-    marker="o"
+    kmeans_optimization_df["K"],
+    kmeans_optimization_df["Silhouette"],
+    marker="o",
+    linewidth=2,
+    markersize=7
 )
 
-plt.xlabel("Number of clusters (K)")
+plt.axvline(
+    FIXED_K,
+    color="red",
+    linestyle="--",
+    linewidth=1.5,
+    label=f"Fixed K = {FIXED_K}"
+)
+
+plt.xlabel("Number of Clusters (K)")
 plt.ylabel("Silhouette Score")
 plt.title("K-Means Silhouette Score")
 
-plt.xticks(range(MIN_K, MAX_K + 1))
-plt.grid(True)
+plt.xticks(
+    range(MIN_K, MAX_K + 1)
+)
+
+plt.grid(
+    True,
+    linestyle="--",
+    alpha=0.5
+)
+
+plt.legend()
 plt.tight_layout()
 
 plt.savefig(
@@ -1124,24 +1242,43 @@ plt.savefig(
 plt.close()
 
 
-# ------------------------------------------------------------
-# Davies-Bouldin plot
-# ------------------------------------------------------------
+# -------------------------
+# Save Davies-Bouldin plot without displaying it
+# -------------------------
 
-plt.figure(figsize=(8, 5))
+plt.figure(figsize=(9, 6))
 
 plt.plot(
-    optimization_df["K"],
-    optimization_df["DaviesBouldin"],
-    marker="o"
+    kmeans_optimization_df["K"],
+    kmeans_optimization_df["DaviesBouldin"],
+    marker="o",
+    linewidth=2,
+    markersize=7
 )
 
-plt.xlabel("Number of clusters (K)")
+plt.axvline(
+    FIXED_K,
+    color="red",
+    linestyle="--",
+    linewidth=1.5,
+    label=f"Fixed K = {FIXED_K}"
+)
+
+plt.xlabel("Number of Clusters (K)")
 plt.ylabel("Davies-Bouldin Index")
 plt.title("K-Means Davies-Bouldin Index")
 
-plt.xticks(range(MIN_K, MAX_K + 1))
-plt.grid(True)
+plt.xticks(
+    range(MIN_K, MAX_K + 1)
+)
+
+plt.grid(
+    True,
+    linestyle="--",
+    alpha=0.5
+)
+
+plt.legend()
 plt.tight_layout()
 
 plt.savefig(
@@ -1151,6 +1288,10 @@ plt.savefig(
 )
 
 plt.close()
+
+print(f"\nFinal K-Means K is fixed at {FIXED_K}.")
+print("K-Means analysis for all configured K values completed.")
+print("K-Means analysis plots saved without displaying.")
 
 
 # ============================================================
@@ -1162,7 +1303,6 @@ print("K-MEANS STABILITY ANALYSIS")
 print("=" * 70)
 
 stability_rows = []
-stability_labels = {}
 
 for k in STABILITY_K_VALUES:
 
@@ -1176,12 +1316,9 @@ for k in STABILITY_K_VALUES:
             n_init=KMEANS_N_INIT_STABILITY
         )
 
-        # Fit on training data only
         labels_by_seed[seed] = model.fit_predict(
             X_train_processed
         )
-
-    stability_labels[k] = labels_by_seed
 
     pairwise_ari = []
 
@@ -1192,12 +1329,12 @@ for k in STABILITY_K_VALUES:
             seed_a = RANDOM_SEEDS[i]
             seed_b = RANDOM_SEEDS[j]
 
-            ari = adjusted_rand_score(
-                labels_by_seed[seed_a],
-                labels_by_seed[seed_b]
+            pairwise_ari.append(
+                adjusted_rand_score(
+                    labels_by_seed[seed_a],
+                    labels_by_seed[seed_b]
+                )
             )
-
-            pairwise_ari.append(ari)
 
     stability_rows.append({
         "K": k,
@@ -1218,34 +1355,65 @@ stability_df.to_csv(
 
 
 # ============================================================
-# 15. FIX THE FINAL K = 3
+# 15. FINAL K-MEANS K ANALYSIS
 # ============================================================
 
 print("\n" + "=" * 70)
-print("FINAL K SELECTION")
+print("FINAL K-MEANS K ANALYSIS")
 print("=" * 70)
 
-# K is fixed to 3 for the final clustering analysis
-best_k = FINAL_K
-
-selection_df = optimization_df.merge(
+# Merge the analysis metrics and stability results.
+selection_df = kmeans_optimization_df.merge(
     stability_df,
     on="K",
     how="left"
 )
 
+# Diagnostic flags for each K.
 selection_df["Stable"] = (
     (selection_df["MeanARI"] >= MIN_ARI_MEAN)
-    & (selection_df["MinARI"] >= MIN_ARI)
+    &
+    (selection_df["MinARI"] >= MIN_ARI)
 )
 
 selection_df["ClusterSizeOK"] = (
-    selection_df["SmallestClusterPercentage"]
-    >= MIN_CLUSTER_PERCENTAGE
+    (
+        selection_df["SmallestClusterPercentage"]
+        >= MIN_CLUSTER_PERCENTAGE
+    )
+    &
+    (
+        selection_df["LargestClusterPercentage"]
+        <= MAX_CLUSTER_PERCENTAGE
+    )
 )
 
+# Calculate a ranking for analysis purposes.
+# The ranking is retained for comparison.
+# It does NOT change the fixed final K.
+
+selection_df = add_composite_ranking(
+    selection_df,
+    metric_columns=[
+        "Silhouette",
+        "DaviesBouldin",
+        "MeanARI",
+        "MinARI",
+        "SmallestClusterPercentage",
+        "LargestClusterPercentage"
+    ]
+)
+
+selection_df["AnalysisRank"] = (
+    selection_df["CompositeScore"]
+    .rank(method="min", ascending=True)
+)
+
+# Final K-Means K is fixed at 4.
+best_k = FIXED_K
+
 selection_df["SelectedForFinalClustering"] = (
-    selection_df["K"] == FINAL_K
+    selection_df["K"] == FIXED_K
 )
 
 selection_df.to_csv(
@@ -1253,39 +1421,687 @@ selection_df.to_csv(
     index=False
 )
 
-print("Final K:", best_k)
-print("Selection method: Fixed K")
-print("The final clustering will use exactly 3 clusters.")
+best_k_row = selection_df[
+    selection_df["K"] == FIXED_K
+].iloc[0]
+
+print(f"\nFinal K-Means K (fixed): {best_k}")
+
+print("\nAnalysis results for the fixed K:")
+
+print(
+    "Silhouette:",
+    round(float(best_k_row["Silhouette"]), 4)
+)
+
+print(
+    "Davies-Bouldin:",
+    round(float(best_k_row["DaviesBouldin"]), 4)
+)
+
+print(
+    "Mean ARI:",
+    round(float(best_k_row["MeanARI"]), 4)
+)
+
+print(
+    "Minimum ARI:",
+    round(float(best_k_row["MinARI"]), 4)
+)
+
+print(
+    "Smallest cluster:",
+    round(
+        float(best_k_row["SmallestClusterPercentage"]),
+        3
+    ),
+    "%"
+)
+
+print(
+    "Largest cluster:",
+    round(
+        float(best_k_row["LargestClusterPercentage"]),
+        3
+    ),
+    "%"
+)
+
+print("Stability requirement satisfied:", bool(best_k_row["Stable"]))
+
+print(
+    "Cluster-size requirement satisfied:",
+    bool(best_k_row["ClusterSizeOK"])
+)
+
+print(
+    f"\nNote: K={FIXED_K} is fixed for the final K-Means model. "
+    "All K analysis and stability results are retained for comparison."
+)
 
 
 # ============================================================
-# 16. FIT FINAL K-MEANS MODEL
+# 16. AGGLOMERATIVE: BASELINE
 # ============================================================
 
+print("\n" + "=" * 70)
+print("AGGLOMERATIVE BASELINE")
+print("=" * 70)
+
+agg_baseline_model = AgglomerativeClustering(
+    n_clusters=BASELINE_K,
+    linkage="ward"
+)
+
+agg_baseline_labels = agg_baseline_model.fit_predict(
+    X_agg
+)
+
+agg_baseline_row = {
+    "Algorithm": "Agglomerative",
+    "Configuration": "Baseline",
+    "Linkage": "ward",
+    "K": BASELINE_K,
+    **evaluate_clustering(
+        X_agg,
+        agg_baseline_labels
+    ),
+    **cluster_size_statistics(
+        agg_baseline_labels
+    )
+}
+
+print(
+    pd.DataFrame([agg_baseline_row]).to_string(
+        index=False
+    )
+)
+
+pd.DataFrame([agg_baseline_row]).to_csv(
+    OUTPUT_DIR / "baseline_agglomerative_metrics.csv",
+    index=False
+)
+
+
+# ============================================================
+# 17. AGGLOMERATIVE: OPTIMIZATION
+# ============================================================
+
+print("\n" + "=" * 70)
+print("AGGLOMERATIVE OPTIMIZATION")
+print("=" * 70)
+
+agg_optimization_rows = []
+
+for linkage_method in AGG_LINKAGE_METHODS:
+
+    for k in range(AGG_MIN_K, AGG_MAX_K + 1):
+
+        model = AgglomerativeClustering(
+            n_clusters=k,
+            linkage=linkage_method
+        )
+
+        labels = model.fit_predict(X_agg)
+
+        agg_optimization_rows.append({
+            "Linkage": linkage_method,
+            "K": k,
+            **evaluate_clustering(X_agg, labels),
+            **cluster_size_statistics(labels)
+        })
+
+
+agg_optimization_df = pd.DataFrame(
+    agg_optimization_rows
+)
+
+print(
+    agg_optimization_df.to_string(index=False)
+)
+
+agg_optimization_df.to_csv(
+    OUTPUT_DIR / "agglomerative_optimization_metrics.csv",
+    index=False
+)
+
+
+agg_eligible = agg_optimization_df[
+    agg_optimization_df["Silhouette"].notna()
+    & agg_optimization_df["DaviesBouldin"].notna()
+    & (
+        agg_optimization_df["SmallestClusterPercentage"]
+        >= MIN_CLUSTER_PERCENTAGE
+    )
+    & (
+        agg_optimization_df["LargestClusterPercentage"]
+        <= MAX_CLUSTER_PERCENTAGE
+    )
+].copy()
+
+
+if not agg_eligible.empty:
+
+    agg_eligible = add_composite_ranking(
+        agg_eligible,
+        metric_columns=[
+            "Silhouette",
+            "DaviesBouldin",
+            "SmallestClusterPercentage",
+            "LargestClusterPercentage"
+        ]
+    )
+
+    agg_eligible = agg_eligible.sort_values(
+        "CompositeScore",
+        ascending=True
+    )
+
+    best_agg_row = agg_eligible.iloc[0]
+
+    best_agg_k = int(best_agg_row["K"])
+    best_agg_linkage = str(best_agg_row["Linkage"])
+
+    print("\nSelected Agglomerative K:", best_agg_k)
+    print("Selected Agglomerative linkage:", best_agg_linkage)
+
+else:
+
+    best_agg_row = None
+    best_agg_k = None
+    best_agg_linkage = None
+
+    print(
+        "\nNo acceptable Agglomerative configuration "
+        "was found under the cluster-balance criteria."
+    )
+
+
+# ============================================================
+# 18. GMM: BASELINE
+# ============================================================
+
+print("\n" + "=" * 70)
+print("GAUSSIAN MIXTURE MODEL - BASELINE")
+print("=" * 70)
+
+gmm_baseline = GaussianMixture(
+    n_components=GMM_BASELINE_COMPONENTS,
+    covariance_type=GMM_BASELINE_COVARIANCE,
+    random_state=RANDOM_STATE,
+    reg_covar=GMM_REG_COVAR,
+    n_init=GMM_N_INIT,
+    max_iter=GMM_MAX_ITER
+)
+
+gmm_baseline.fit(X_train_processed)
+
+gmm_baseline_metric_labels = gmm_baseline.predict(
+    X_metric
+)
+
+gmm_baseline_metrics = evaluate_clustering(
+    X_metric,
+    gmm_baseline_metric_labels
+)
+
+gmm_baseline_sizes = cluster_size_statistics(
+    gmm_baseline_metric_labels
+)
+
+gmm_baseline_row = {
+    "Algorithm": "GMM",
+    "Configuration": "Baseline",
+    "Components": GMM_BASELINE_COMPONENTS,
+    "CovarianceType": GMM_BASELINE_COVARIANCE,
+    "AIC": float(gmm_baseline.aic(X_metric)),
+    "BIC": float(gmm_baseline.bic(X_metric)),
+    "Converged": bool(gmm_baseline.converged_),
+    **gmm_baseline_metrics,
+    **gmm_baseline_sizes
+}
+
+print(
+    pd.DataFrame([gmm_baseline_row]).to_string(
+        index=False
+    )
+)
+
+pd.DataFrame([gmm_baseline_row]).to_csv(
+    OUTPUT_DIR / "baseline_gmm_metrics.csv",
+    index=False
+)
+
+
+# ============================================================
+# 19. GMM: OPTIMIZATION
+# ============================================================
+
+print("\n" + "=" * 70)
+print("GMM OPTIMIZATION")
+print("=" * 70)
+
+gmm_optimization_rows = []
+gmm_models = {}
+
+for covariance_type in GMM_COVARIANCE_TYPES:
+
+    for components in range(
+        GMM_MIN_COMPONENTS,
+        GMM_MAX_COMPONENTS + 1
+    ):
+
+        model = GaussianMixture(
+            n_components=components,
+            covariance_type=covariance_type,
+            random_state=RANDOM_STATE,
+            reg_covar=GMM_REG_COVAR,
+            n_init=GMM_N_INIT,
+            max_iter=GMM_MAX_ITER
+        )
+
+        try:
+
+            model.fit(X_train_processed)
+
+            metric_labels = model.predict(X_metric)
+
+            metrics = evaluate_clustering(
+                X_metric,
+                metric_labels
+            )
+
+            size_stats = cluster_size_statistics(
+                metric_labels
+            )
+
+            row = {
+                "Components": components,
+                "CovarianceType": covariance_type,
+                "AIC": float(model.aic(X_metric)),
+                "BIC": float(model.bic(X_metric)),
+                "Converged": bool(model.converged_),
+                "Iterations": int(model.n_iter_),
+                **metrics,
+                **size_stats
+            }
+
+            gmm_optimization_rows.append(row)
+
+            gmm_models[
+                (components, covariance_type)
+            ] = model
+
+        except (
+            ValueError,
+            np.linalg.LinAlgError
+        ) as error:
+
+            print(
+                f"GMM skipped: components={components}, "
+                f"covariance={covariance_type}. "
+                f"Reason: {error}"
+            )
+
+
+gmm_optimization_df = pd.DataFrame(
+    gmm_optimization_rows
+)
+
+if gmm_optimization_df.empty:
+    raise ValueError(
+        "No valid GMM configuration was found."
+    )
+
+print(
+    gmm_optimization_df.to_string(index=False)
+)
+
+gmm_optimization_df.to_csv(
+    OUTPUT_DIR / "gmm_optimization_metrics.csv",
+    index=False
+)
+
+
+gmm_eligible = gmm_optimization_df[
+    gmm_optimization_df["Converged"]
+    & gmm_optimization_df["Silhouette"].notna()
+    & gmm_optimization_df["DaviesBouldin"].notna()
+    & gmm_optimization_df["BIC"].notna()
+    & (
+        gmm_optimization_df["SmallestClusterPercentage"]
+        >= MIN_CLUSTER_PERCENTAGE
+    )
+    & (
+        gmm_optimization_df["LargestClusterPercentage"]
+        <= MAX_CLUSTER_PERCENTAGE
+    )
+].copy()
+
+
+if not gmm_eligible.empty:
+
+    gmm_eligible = add_composite_ranking(
+        gmm_eligible,
+        metric_columns=[
+            "Silhouette",
+            "DaviesBouldin",
+            "SmallestClusterPercentage",
+            "LargestClusterPercentage",
+            "BIC"
+        ],
+        weights={
+            "Silhouette": 1.0,
+            "DaviesBouldin": 1.0,
+            "SmallestClusterPercentage": 1.0,
+            "LargestClusterPercentage": 1.0,
+            "BIC": 0.5
+        }
+    )
+
+    gmm_eligible = gmm_eligible.sort_values(
+        "CompositeScore",
+        ascending=True
+    )
+
+    best_gmm_row = gmm_eligible.iloc[0]
+
+    best_gmm_components = int(
+        best_gmm_row["Components"]
+    )
+
+    best_gmm_covariance = str(
+        best_gmm_row["CovarianceType"]
+    )
+
+    best_gmm_model = gmm_models[
+        (
+            best_gmm_components,
+            best_gmm_covariance
+        )
+    ]
+
+    print(
+        "\nSelected GMM components:",
+        best_gmm_components
+    )
+
+    print(
+        "Selected GMM covariance:",
+        best_gmm_covariance
+    )
+
+    print(
+        "Selected GMM BIC:",
+        best_gmm_row["BIC"]
+    )
+
+    print(
+        "GMM selection used multiple metrics; "
+        "BIC was a secondary criterion."
+    )
+
+else:
+
+    best_gmm_row = None
+    best_gmm_components = None
+    best_gmm_covariance = None
+    best_gmm_model = None
+
+    print(
+        "\nNo GMM configuration satisfied all "
+        "cluster-balance and convergence criteria."
+    )
+
+
+# ============================================================
+# 20. DENDROGRAM
+# ============================================================
+
+print("\n" + "=" * 70)
+print("AGGLOMERATIVE DENDROGRAM")
+print("=" * 70)
+
+if len(X_train_processed) > DENDROGRAM_SAMPLE_SIZE:
+
+    dendrogram_indices = np.random.default_rng(
+        RANDOM_STATE
+    ).choice(
+        len(X_train_processed),
+        size=DENDROGRAM_SAMPLE_SIZE,
+        replace=False
+    )
+
+    X_dendrogram = X_train_processed[
+        dendrogram_indices
+    ]
+
+else:
+
+    X_dendrogram = X_train_processed
+
+
+if (
+    DENDROGRAM_LINKAGE == "ward"
+    and DENDROGRAM_METRIC != "euclidean"
+):
+    raise ValueError(
+        "Ward linkage requires Euclidean distance."
+    )
+
+hierarchy_matrix = linkage(
+    X_dendrogram,
+    method=DENDROGRAM_LINKAGE,
+    metric=DENDROGRAM_METRIC
+)
+
+plt.figure(figsize=(14, 7))
+
+dendrogram(
+    hierarchy_matrix,
+    truncate_mode="lastp",
+    p=30,
+    leaf_rotation=90,
+    leaf_font_size=9,
+    show_contracted=True
+)
+
+plt.title(
+    "Agglomerative Clustering Dendrogram "
+    f"({DENDROGRAM_LINKAGE} linkage)"
+)
+
+plt.xlabel("Merged sample groups")
+plt.ylabel("Distance")
+
+plt.tight_layout()
+
+plt.savefig(
+    OUTPUT_DIR / "agglomerative_dendrogram.png",
+    dpi=PLOT_DPI,
+    bbox_inches="tight"
+)
+
+plt.close()
+
+print("Dendrogram saved successfully.")
+print("Dendrogram sample size:", len(X_dendrogram))
+
+
+# ============================================================
+# 21. BASELINE VS OPTIMIZED COMPARISON
+# ============================================================
+
+print("\n" + "=" * 70)
+print("BASELINE VS OPTIMIZED COMPARISON")
+print("=" * 70)
+
+
+# K-Means optimized metrics use the fixed K = 4.
+kmeans_optimized_row = {
+    "Algorithm": "KMeans",
+    "Configuration": "Optimized - Fixed K",
+    "K": best_k,
+    "Silhouette": best_k_row["Silhouette"],
+    "DaviesBouldin": best_k_row["DaviesBouldin"],
+    "SmallestClusterPercentage": (
+        best_k_row["SmallestClusterPercentage"]
+    ),
+    "LargestClusterPercentage": (
+        best_k_row["LargestClusterPercentage"]
+    ),
+    "NumberOfClusters": best_k_row["NumberOfClusters"],
+    "MeanARI": best_k_row["MeanARI"],
+    "MinARI": best_k_row["MinARI"],
+    "Stable": best_k_row["Stable"]
+}
+
+
+# Agglomerative optimized metrics.
+if best_agg_row is not None:
+
+    agg_optimized_row = {
+        "Algorithm": "Agglomerative",
+        "Configuration": "Optimized",
+        "K": best_agg_k,
+        "Linkage": best_agg_linkage,
+        "Silhouette": best_agg_row["Silhouette"],
+        "DaviesBouldin": best_agg_row["DaviesBouldin"],
+        "SmallestClusterPercentage": (
+            best_agg_row["SmallestClusterPercentage"]
+        ),
+        "LargestClusterPercentage": (
+            best_agg_row["LargestClusterPercentage"]
+        ),
+        "NumberOfClusters": best_agg_row["NumberOfClusters"]
+    }
+
+else:
+
+    agg_optimized_row = {
+        "Algorithm": "Agglomerative",
+        "Configuration": "No acceptable configuration",
+        "K": np.nan,
+        "Linkage": None,
+        "Silhouette": np.nan,
+        "DaviesBouldin": np.nan,
+        "SmallestClusterPercentage": np.nan,
+        "LargestClusterPercentage": np.nan,
+        "NumberOfClusters": np.nan
+    }
+
+
+# GMM optimized metrics.
+if best_gmm_row is not None:
+
+    gmm_optimized_row = {
+        "Algorithm": "GMM",
+        "Configuration": "Optimized",
+        "K": best_gmm_components,
+        "CovarianceType": best_gmm_covariance,
+        "AIC": best_gmm_row["AIC"],
+        "BIC": best_gmm_row["BIC"],
+        "Silhouette": best_gmm_row["Silhouette"],
+        "DaviesBouldin": best_gmm_row["DaviesBouldin"],
+        "SmallestClusterPercentage": (
+            best_gmm_row["SmallestClusterPercentage"]
+        ),
+        "LargestClusterPercentage": (
+            best_gmm_row["LargestClusterPercentage"]
+        ),
+        "NumberOfClusters": best_gmm_row["NumberOfClusters"]
+    }
+
+else:
+
+    gmm_optimized_row = {
+        "Algorithm": "GMM",
+        "Configuration": "No acceptable configuration",
+        "K": np.nan,
+        "CovarianceType": None,
+        "AIC": np.nan,
+        "BIC": np.nan,
+        "Silhouette": np.nan,
+        "DaviesBouldin": np.nan,
+        "SmallestClusterPercentage": np.nan,
+        "LargestClusterPercentage": np.nan,
+        "NumberOfClusters": np.nan
+    }
+
+
+baseline_comparison_df = pd.DataFrame([
+    baseline_kmeans_row,
+    agg_baseline_row,
+    gmm_baseline_row
+])
+
+optimized_comparison_df = pd.DataFrame([
+    kmeans_optimized_row,
+    agg_optimized_row,
+    gmm_optimized_row
+])
+
+baseline_comparison_df.to_csv(
+    OUTPUT_DIR / "all_algorithms_baseline_comparison.csv",
+    index=False
+)
+
+optimized_comparison_df.to_csv(
+    OUTPUT_DIR / "all_algorithms_optimized_comparison.csv",
+    index=False
+)
+
+all_algorithm_comparison = pd.concat(
+    [
+        baseline_comparison_df,
+        optimized_comparison_df
+    ],
+    ignore_index=True,
+    sort=False
+)
+
+print(
+    all_algorithm_comparison.to_string(index=False)
+)
+
+all_algorithm_comparison.to_csv(
+    OUTPUT_DIR / "all_algorithms_comparison.csv",
+    index=False
+)
+
+
+# ============================================================
+# 22. FINAL K-MEANS MODEL AND CLUSTER ASSIGNMENTS
+# ============================================================
+
+print("\n" + "=" * 70)
+print("FINAL K-MEANS MODEL")
+print("=" * 70)
+
+# The final model always uses the fixed K = 4.
 final_kmeans = KMeans(
-    n_clusters=best_k,
+    n_clusters=FIXED_K,
     random_state=RANDOM_STATE,
     n_init=KMEANS_N_INIT_FINAL
 )
 
-# Fit the final model on training data only
+# Fit on training data only.
 final_kmeans.fit(X_train_processed)
 
-# Predict clusters for all cleaned rows
-final_labels = final_kmeans.predict(X_processed)
+# Predict clusters for all cleaned rows.
+final_labels = final_kmeans.predict(
+    X_processed
+)
 
 df["Cluster"] = final_labels
 
-
-# Save the split belonging to each row
 df["DataSplit"] = "unknown"
 
 df.loc[train_positions, "DataSplit"] = "train"
 df.loc[validation_positions, "DataSplit"] = "validation"
 df.loc[test_positions, "DataSplit"] = "test"
 
-
-print("\nFinal cluster counts for all rows:")
+print("\nFinal K-Means cluster counts:")
 
 print(
     df["Cluster"]
@@ -1309,7 +2125,7 @@ df.to_csv(
 
 
 # ============================================================
-# 17. CLUSTER PROFILING
+# 23. CLUSTER PROFILING AND INTERPRETATION
 # ============================================================
 
 print("\n" + "=" * 70)
@@ -1329,13 +2145,9 @@ def save_cluster_profiles(
     """
 
     profile_data = data.copy()
-
     profile_data["Cluster"] = np.asarray(labels)
 
-    # --------------------------------------------------------
     # Cluster sizes
-    # --------------------------------------------------------
-
     cluster_sizes = (
         profile_data["Cluster"]
         .value_counts()
@@ -1353,10 +2165,7 @@ def save_cluster_profiles(
         index=False
     )
 
-    # --------------------------------------------------------
     # Numeric summaries
-    # --------------------------------------------------------
-
     numeric_cols = [
         col for col in numerical_features
         if col in profile_data.columns
@@ -1387,10 +2196,7 @@ def save_cluster_profiles(
         print("\nNumerical medians:")
         print(numeric_medians)
 
-    # --------------------------------------------------------
     # Categorical modes
-    # --------------------------------------------------------
-
     categorical_rows = []
 
     for cluster_id, group in profile_data.groupby("Cluster"):
@@ -1412,7 +2218,9 @@ def save_cluster_profiles(
                 )
             })
 
-    categorical_profile = pd.DataFrame(categorical_rows)
+    categorical_profile = pd.DataFrame(
+        categorical_rows
+    )
 
     categorical_profile.to_csv(
         OUTPUT_DIR / f"{prefix}_categorical_modes_k{k}.csv",
@@ -1422,10 +2230,7 @@ def save_cluster_profiles(
     print("\nCategorical modes:")
     print(categorical_profile)
 
-    # --------------------------------------------------------
     # Cluster assignments
-    # --------------------------------------------------------
-
     assignments = pd.DataFrame({
         "RowIndex": data["OriginalRowIndex"].to_numpy(),
         "Cluster": np.asarray(labels),
@@ -1441,20 +2246,22 @@ def save_cluster_profiles(
 
 
 final_cluster_sizes = save_cluster_profiles(
-    df.drop(columns=["Cluster"], errors="ignore"),
+    df.drop(
+        columns=["Cluster"],
+        errors="ignore"
+    ),
     final_labels,
-    best_k,
+    FIXED_K,
     prefix="final"
 )
 
 
 # ============================================================
-# 18. PCA VISUALIZATION
+# 24. PCA VISUALIZATION
 # ============================================================
 
 print("\nCreating PCA visualization...")
 
-# Select a sample from all cleaned rows for visualization
 if len(X_processed) > MAX_PCA_SAMPLE:
 
     pca_indices = np.random.default_rng(
@@ -1469,11 +2276,11 @@ else:
 
     pca_indices = np.arange(len(X_processed))
 
-
 X_pca_input = X_processed[pca_indices]
 labels_pca = final_labels[pca_indices]
 
-# Fit PCA on training data only
+
+# Fit PCA on training data only.
 pca = PCA(
     n_components=PCA_COMPONENTS,
     random_state=RANDOM_STATE
@@ -1481,9 +2288,7 @@ pca = PCA(
 
 pca.fit(X_train_processed)
 
-# Transform selected rows for visualization
 X_pca = pca.transform(X_pca_input)
-
 
 pca_df = pd.DataFrame({
     "PC1": X_pca[:, 0],
@@ -1493,7 +2298,9 @@ pca_df = pd.DataFrame({
 
 plt.figure(figsize=(10, 7))
 
-for cluster_id in sorted(pca_df["Cluster"].unique()):
+for cluster_id in sorted(
+    pca_df["Cluster"].unique()
+):
 
     cluster_points = pca_df[
         pca_df["Cluster"] == cluster_id
@@ -1511,8 +2318,7 @@ plt.xlabel("Principal Component 1")
 plt.ylabel("Principal Component 2")
 
 plt.title(
-    "PCA Visualization of "
-    f"K-Means Clusters (K={best_k})"
+    f"PCA Visualization of K-Means Clusters (K={FIXED_K})"
 )
 
 plt.legend()
@@ -1541,7 +2347,7 @@ print(
 
 
 # ============================================================
-# 19. FINAL K-MEANS STABILITY TEST
+# 25. FINAL K-MEANS STABILITY TEST
 # ============================================================
 
 print("\n" + "=" * 70)
@@ -1554,12 +2360,11 @@ labels_by_seed = {}
 for seed in RANDOM_SEEDS:
 
     model = KMeans(
-        n_clusters=best_k,
+        n_clusters=FIXED_K,
         random_state=seed,
         n_init=KMEANS_N_INIT_STABILITY
     )
 
-    # Fit on training data only
     labels_by_seed[seed] = model.fit_predict(
         X_train_processed
     )
@@ -1578,147 +2383,38 @@ for i in range(len(RANDOM_SEEDS)):
         )
 
         final_stability_pairs.append({
-            "K": best_k,
+            "K": FIXED_K,
             "SeedA": seed_a,
             "SeedB": seed_b,
             "ARI": ari
         })
 
 
-final_stability_df = pd.DataFrame(final_stability_pairs)
+final_stability_df = pd.DataFrame(
+    final_stability_pairs
+)
 
 final_stability_df.to_csv(
     OUTPUT_DIR / "final_kmeans_stability_pairs.csv",
     index=False
 )
 
-print(final_stability_df.to_string(index=False))
-
-
-# ============================================================
-# 20. AGGLOMERATIVE CLUSTERING COMPARISON
-# ============================================================
-
-print("\n" + "=" * 70)
-print("AGGLOMERATIVE CLUSTERING COMPARISON")
-print("=" * 70)
-
-# Use training data only for agglomerative comparison
-if len(X_train_processed) > MAX_AGGLOMERATIVE_SAMPLE:
-
-    agg_indices = np.random.default_rng(
-        RANDOM_STATE
-    ).choice(
-        len(X_train_processed),
-        size=MAX_AGGLOMERATIVE_SAMPLE,
-        replace=False
-    )
-
-    X_agg = X_train_processed[agg_indices]
-
-else:
-
-    agg_indices = np.arange(len(X_train_processed))
-    X_agg = X_train_processed
-
-
-agg_rows = []
-
-for linkage_method in AGG_LINKAGE_METHODS:
-
-    for k in range(AGG_MIN_K, AGG_MAX_K + 1):
-
-        model = AgglomerativeClustering(
-            n_clusters=k,
-            linkage=linkage_method
-        )
-
-        labels = model.fit_predict(X_agg)
-
-        metrics = evaluate_clustering(
-            X_agg,
-            labels
-        )
-
-        size_stats = cluster_size_statistics(labels)
-
-        agg_rows.append({
-            "Linkage": linkage_method,
-            "K": k,
-            **metrics,
-            **size_stats
-        })
-
-
-agg_df = pd.DataFrame(agg_rows)
-
-print(agg_df.to_string(index=False))
-
-agg_df.to_csv(
-    OUTPUT_DIR / "agglomerative_comparison.csv",
-    index=False
+print(
+    final_stability_df.to_string(index=False)
 )
 
 
 # ============================================================
-# K-MEANS VS AGGLOMERATIVE-WARD
-# ============================================================
-
-kmeans_comparison_model = KMeans(
-    n_clusters=best_k,
-    random_state=RANDOM_STATE,
-    n_init=KMEANS_N_INIT_COMPARISON
-)
-
-kmeans_comparison_labels = (
-    kmeans_comparison_model.fit_predict(X_agg)
-)
-
-agg_comparison_model = AgglomerativeClustering(
-    n_clusters=best_k,
-    linkage="ward"
-)
-
-agg_comparison_labels = (
-    agg_comparison_model.fit_predict(X_agg)
-)
-
-comparison_rows = []
-
-for algorithm, labels in [
-    ("KMeans", kmeans_comparison_labels),
-    ("Agglomerative-Ward", agg_comparison_labels)
-]:
-
-    comparison_rows.append({
-        "Algorithm": algorithm,
-        "K": best_k,
-        **evaluate_clustering(X_agg, labels),
-        **cluster_size_statistics(labels)
-    })
-
-
-algorithm_comparison_df = pd.DataFrame(comparison_rows)
-
-print("\nK-Means vs Agglomerative:")
-print(algorithm_comparison_df.to_string(index=False))
-
-algorithm_comparison_df.to_csv(
-    OUTPUT_DIR / "algorithm_comparison.csv",
-    index=False
-)
-
-
-# ============================================================
-# 21. SAVE CONFIGURATION AND FEATURE DECISIONS
+# 26. SAVE CONFIGURATION AND FEATURE DECISIONS
 # ============================================================
 
 print("\nSaving configuration documentation...")
 
-# Save feature decisions
 decision_rows = []
 
-for feature, decision_data in CONFIG["feature_decisions"].items():
+for feature, decision_data in CONFIG[
+    "feature_decisions"
+].items():
 
     decision_rows.append({
         "Feature": feature,
@@ -1726,8 +2422,9 @@ for feature, decision_data in CONFIG["feature_decisions"].items():
         "Reason": decision_data["reason"]
     })
 
-
-feature_decisions_df = pd.DataFrame(decision_rows)
+feature_decisions_df = pd.DataFrame(
+    decision_rows
+)
 
 feature_decisions_df.to_csv(
     OUTPUT_DIR / "feature_decisions.csv",
@@ -1735,24 +2432,61 @@ feature_decisions_df.to_csv(
 )
 
 
-# Save final configuration values
 config_summary = {
     "RandomState": RANDOM_STATE,
-    "FinalK": best_k,
+
+    "FixedFinalKMeansK": FIXED_K,
+
+    "SelectedKMeansK": best_k,
+
+    "SelectedAgglomerativeK": (
+        best_agg_k
+        if best_agg_k is not None
+        else "No acceptable configuration"
+    ),
+
+    "SelectedAgglomerativeLinkage": (
+        best_agg_linkage
+        if best_agg_linkage is not None
+        else "None"
+    ),
+
+    "SelectedGMMComponents": (
+        best_gmm_components
+        if best_gmm_components is not None
+        else "No acceptable configuration"
+    ),
+
+    "SelectedGMMCovariance": (
+        best_gmm_covariance
+        if best_gmm_covariance is not None
+        else "None"
+    ),
+
     "BaselineK": BASELINE_K,
     "MinK": MIN_K,
     "MaxK": MAX_K,
-    "MinARI": MIN_ARI,
-    "MinMeanARI": MIN_ARI_MEAN,
-    "MinClusterPercentage": MIN_CLUSTER_PERCENTAGE,
-    "MetricSample": MAX_METRIC_SAMPLE,
-    "PCASample": MAX_PCA_SAMPLE,
-    "AgglomerativeSample": MAX_AGGLOMERATIVE_SAMPLE,
+
+    "MinimumClusterPercentage": MIN_CLUSTER_PERCENTAGE,
+    "MaximumClusterPercentage": MAX_CLUSTER_PERCENTAGE,
+
+    "MetricSample": len(X_metric),
+    "PCASample": len(pca_indices),
+    "AgglomerativeSample": len(X_agg),
+    "DendrogramSample": len(X_dendrogram),
+
     "TrainingRows": len(train_positions),
     "ValidationRows": len(validation_positions),
     "TestRows": len(test_positions),
+
     "PreprocessorFit": "Training only",
-    "FinalKMeansFit": "Training only"
+    "KMeansFit": "Training only",
+    "GMMFit": "Training only",
+    "AgglomerativeEvaluation": "Common training-only sample",
+
+    "CommonMetricSample": True,
+
+    "KSelectionMethod": "Fixed K = 4"
 }
 
 pd.DataFrame([config_summary]).to_csv(
@@ -1762,14 +2496,29 @@ pd.DataFrame([config_summary]).to_csv(
 
 
 # ============================================================
-# 22. FINAL VALIDATION
+# 27. FINAL VALIDATION
 # ============================================================
 
 print("\n" + "=" * 70)
 print("FINAL VALIDATION")
 print("=" * 70)
 
-# Check cluster labels
+
+# Check that the fixed K is within the configured range.
+assert MIN_K <= FIXED_K <= MAX_K, (
+    "Fixed K is outside the configured K range."
+)
+
+assert FIXED_K == 4, (
+    "Final K-Means K must remain fixed at 4."
+)
+
+assert best_k == FIXED_K, (
+    "Fixed K and final K do not match."
+)
+
+
+# Check cluster labels.
 assert len(final_labels) == len(df), (
     "Number of cluster labels does not match dataset rows."
 )
@@ -1778,51 +2527,117 @@ assert df["Cluster"].notna().all(), (
     "Some rows do not have a cluster assignment."
 )
 
-assert best_k == 3, (
-    "Final K must be equal to 3."
+assert df["Cluster"].nunique() == FIXED_K, (
+    "Final K-Means cluster count does not match fixed K."
 )
 
-assert df["Cluster"].nunique() == 3, (
-    "Final clustering did not produce exactly 3 clusters."
-)
 
-# Check processed matrices
+# Check processed matrices.
 assert np.isfinite(X_train_processed).all()
 assert np.isfinite(X_validation_processed).all()
 assert np.isfinite(X_test_processed).all()
 assert np.isfinite(X_processed).all()
 
-# Check split sizes
+
+# Check split sizes.
 assert len(X_train_processed) == len(train_positions)
 
-assert len(X_validation_processed) == len(validation_positions)
+assert len(X_validation_processed) == len(
+    validation_positions
+)
 
 assert len(X_test_processed) == len(test_positions)
 
 assert len(final_labels) == len(df)
 
-# Check split labels
-assert set(df["DataSplit"].unique()) == {
+
+# Check split labels.
+assert set(
+    df["DataSplit"].unique()
+) == {
     "train",
     "validation",
     "test"
 }
 
+
+# Check algorithm analysis results.
+assert not kmeans_optimization_df.empty
+assert not agg_optimization_df.empty
+assert not gmm_optimization_df.empty
+
+# Check that all K values were included in the analysis.
+assert set(
+    kmeans_optimization_df["K"]
+) == set(range(MIN_K, MAX_K + 1))
+
+# Check that K=4 is marked as the final fixed K.
+selected_row = selection_df[
+    selection_df["K"] == FIXED_K
+]
+
+assert len(selected_row) == 1
+
+assert bool(
+    selected_row.iloc[0]["SelectedForFinalClustering"]
+)
+
+
 print("Dataset rows:", len(df))
 print("Selected features:", len(clustering_features))
 
-print("Training preprocessing rows:", len(X_train_processed))
-print("Validation preprocessing rows:", len(X_validation_processed))
-print("Test preprocessing rows:", len(X_test_processed))
+print(
+    "Training preprocessing rows:",
+    len(X_train_processed)
+)
 
-print("Processed matrix shape:", X_processed.shape)
+print(
+    "Validation preprocessing rows:",
+    len(X_validation_processed)
+)
 
-print("Final K:", best_k)
-print("Final number of clusters:", df["Cluster"].nunique())
+print(
+    "Test preprocessing rows:",
+    len(X_test_processed)
+)
+
+print(
+    "Processed matrix shape:",
+    X_processed.shape
+)
+
+print("\nFinal K-Means K (FIXED):", FIXED_K)
+
+print(
+    "Selected Agglomerative K:",
+    best_agg_k
+)
+
+print(
+    "Selected Agglomerative linkage:",
+    best_agg_linkage
+)
+
+print(
+    "Selected GMM components:",
+    best_gmm_components
+)
+
+print(
+    "Selected GMM covariance:",
+    best_gmm_covariance
+)
 
 print("\nPreprocessor fitted on training data only.")
-print("Final K-Means fitted on training data only.")
-print("Validation and test rows assigned using predict().")
+print("K-Means and GMM fitted on training data only.")
+print("Agglomerative evaluated on a training-only sample.")
+print("All algorithms used the same metric sample.")
+print("Validation and test data were not used for model selection.")
+
+print("\nK-Means analysis was performed for all configured K values.")
+print(f"Final K-Means model uses the fixed K = {FIXED_K}.")
+
+print("\nAll plots were saved without being displayed.")
 
 print("\nAll output files saved in:")
 print(OUTPUT_DIR.resolve())
