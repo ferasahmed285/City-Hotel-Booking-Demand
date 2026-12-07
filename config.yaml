@@ -35,7 +35,7 @@ split:
 
 paths:
   data_file: "H2.csv"
-  output_dir: "outputs/clustering"
+  output_dir: "outputs/clustering_results"
   artifacts: "artifacts"
   outputs: "outputs"
   metrics: "outputs/metrics"
