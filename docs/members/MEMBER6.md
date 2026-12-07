@@ -72,26 +72,28 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
 | Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
-| Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass (re-verified 3 Nov from commit `3b5aef8`); leakage, inference, and app tests come with those features |
+| Infrastructure tests | Partial | 32 tests pass (24 schema/split/config/CLI from Member 6 + metrics/logger/tuning from Member 5); re-verified 3 Nov after merging `origin/main`; app and inference round-trip tests come with M2 |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
-| Progress-report assembly + contributions table | In progress | LaTeX report scaffolded at `docs/report/`; contributions table drafted; pending members' sections are placeholders |
+| Progress-report assembly + contributions table | In progress | LaTeX report scaffolded at `docs/report/`; contributions table drafted; Members 1/3/4/5 sections still placeholders |
 | Member 6 report section | Done | `docs/report/sections/member6.tex` — infrastructure, reproducibility, data/split, and infrastructure leakage controls |
-| App shell and M2 CLI commands | Not started | M2 work |
+| Merge + hygiene restore | Done (3 Nov) | `origin/main` merged into `feras`; restored shared `config.yaml` identity and `.gitignore`; un-tracked ~84 force-added clustering outputs + duplicate `H2.csv`; moved stray root notebook into `notebook/`. 32 tests pass. See `docs/reviews/`. |
+| Clustering-page contract | Done | `docs/contracts/clustering-page.md` defines the manifest Member 4 writes and the read-only page Member 6 renders |
+| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Not started | Next M2 task; will dispatch to the task modules and the inference loader (`src/inference/loader.py`) |
+| M2 app shell + pages | Not started | M2 work; built against `outputs/*` manifests and `artifacts/` (no retraining on startup) |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
-| Working tree | feras ahead of origin/feras by 2 | Infrastructure (loader, split, tests, config, CLI, docs) committed and pushed to `origin/feras` and `origin/main`; on 3 Nov `origin/main` was fast-forward merged into `feras`, adding Member 2's `docs/members/MEMBER2.md` (`b19c449`) and a supplementary notebook under `notebook/` (`ed8e721`); these two commits are not yet pushed to `origin/feras`. Split metadata records `de35a6b` |
-| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; Member 2's merged commits are authored by `asuexams@gmail.com`; issue #2 records the collaborator re-sync notice |
-| Teammate branches | Input | Member 2's regression Milestone 1 work (report section + Colab notebook) reached `origin/main` on 3 Nov and is now merged into `feras`; inspect other teammate branches before integrating; do not overwrite |
+| Working tree | Clean; `feras` synced with `origin/feras` | `origin/main` merged into `feras` on 3 Nov (brings in Members 1/3/4/5 work), followed by the hygiene restore; about to merge back to `main` so the team has the clean state |
+| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; teammate commits keep their own authorship; issue #2 records the collaborator re-sync notice |
+| Teammate code merged | Input | On `feras`/`main`: Member 1 preprocessing + PCA/LDA + inference loader; Member 3 classification; Member 4 clustering (needs config/split fixes); Member 5 metrics/tuning + leakage audit start. Outstanding fixes tracked in `docs/reviews/M1-fix-checklist.md`. |
 
-> **Next action:** the Member 6 report section is written in LaTeX at
-> `docs/report/sections/member6.tex`, and the report is assembled in
-> `docs/report/report.tex` (Member 2's section integrated; Members 1, 3, 4, 5
-> are placeholders awaiting their authors). Remaining Member 6 M1 items: review
-> Member 1's pull request when open, collect the pending sections, and on
-> 5 November build the submission archive (excluding trained models and fitted
-> pipelines) and run the clean-extraction smoke test. After the M1 freeze, start
-> the M2 app shell and remaining CLI commands.
+> **Next action:** build the M2 Member 6 deliverables — the `train`/`tune`/
+> `evaluate`/`predict` CLI commands dispatching to the task modules and the
+> inference loader, then the application shell and pages (dataset info,
+> comparison, tuning, regression/classification prediction, clustering per
+> `docs/contracts/clustering-page.md`). Review Member 1's work per the review
+> ring. Submission archive + clean-extraction smoke test remain scheduled for
+> 5 November.
 
 ---
 

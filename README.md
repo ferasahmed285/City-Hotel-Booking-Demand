@@ -148,19 +148,22 @@ and invalid commands).
 ├── docs/
 │   ├── reference/    # Converted Markdown specifications
 │   ├── source/       # Original PDF specifications
-│   └── members/      # Per-member operating guides
+│   ├── members/      # Per-member operating guides
+│   ├── decisions/    # Shared engineering decisions
+│   ├── contracts/    # Cross-member interface contracts (e.g. app pages)
+│   ├── reviews/      # Code reviews and the M1 fix checklist
+│   └── report/       # LaTeX progress report (one section per member)
 ├── notebook/         # Supplementary exploratory notebooks (not the main solution)
 ├── src/
-│   ├── analysis/     # Dataset summary used by the CLI and app
-│   ├── data/         # Loader, schema validation, shared split
-│   ├── preprocessing/
-│   ├── features/
-│   ├── regression/
-│   ├── classification/
-│   ├── clustering/
-│   ├── tuning/
-│   ├── evaluation/
-│   └── inference/
+│   ├── analysis/        # Dataset summary used by the CLI and app (Member 6)
+│   ├── data/            # Loader, schema validation, shared split (Member 6)
+│   ├── preprocessing/   # Preprocessing pipeline (Member 1)
+│   ├── features/        # PCA/LDA dimensionality reduction (Member 1)
+│   ├── inference/       # Unified artifact loader for inference (Member 1)
+│   ├── classification/  # IsCanceled models and baseline (Member 3)
+│   ├── clustering/      # Clustering analysis (Member 4)
+│   ├── tuning/          # CV and hyperparameter search (Member 5)
+│   └── evaluation/      # Metrics and logging (Member 5)
 ├── artifacts/        # Generated; ignored by Git
 ├── outputs/          # Generated; ignored by Git
 └── tests/
@@ -173,9 +176,11 @@ and invalid commands).
 - [Team work division](docs/reference/CSE382_Team_Work_Division.md)
 - [Milestone 1 deadlines](docs/reference/CSE382_M1_Deadlines.md)
 - [Member operating guides](docs/members/README.md)
-- [Member 6 operating guide](docs/members/MEMBER6.md)
-- [Member 2 operating guide (ADR regression)](docs/members/MEMBER2.md)
 - [Decision: data loading, splitting, and row filtering](docs/decisions/data-handling-and-split.md)
+- [Contract: clustering analysis page](docs/contracts/clustering-page.md)
+- [Leakage audit (team)](docs/leakage_audit.md)
+- [Milestone 1 fix checklist](docs/reviews/M1-fix-checklist.md)
+- [Progress report (LaTeX)](docs/report/README.md)
 - Original PDFs: [`docs/source/`](docs/source/)
 
 The reference Markdown was checked against the source PDFs on 29 October 2026.
@@ -217,30 +222,35 @@ archive; they are generated locally and kept for the live discussion.
 
 ## Status
 
-Repository structure and the initial documentation are committed as `1493638`.
-The H2 loader with schema validation, deterministic shared split, pinned
-dependencies, config, and tests are committed as `de35a6b`; the Member 6
-guide, README, `AGENT.md`, and reference notes are committed as `5bb0d19`; the
-`analyze` CLI and dataset summary are committed as `bc3b758`. These commits are
-pushed to `origin/feras`, and the infrastructure is fast-forward merged to
-`origin/main` (29 October 2026). The split metadata records code revision
-`de35a6b`. The M2 CLI commands, models, application, and report are still in
-progress. The team was notified in [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
+**Milestone 1 infrastructure (Member 6):** H2 loader with schema validation,
+the deterministic shared split (55,531 / 11,899 / 11,900, seed 42), pinned
+dependencies, `config.yaml`, the `analyze` CLI, the dataset summary, and the
+infrastructure test suite are complete and on `main`.
 
-The attribution rewrite landed in `2e98bb8`. All commits link to the
-repository owner's or the contributing teammate's GitHub account, and the
-24-test suite passes. The re-sync notice is in the issue linked above.
+**Milestone 2 work merged (as of 3 November 2026):** the team's task code is now
+integrated on `main`:
 
-On 3 November 2026 the infrastructure was re-verified on branch `feras` (from
-commit `3b5aef8`): `python -m pytest` reports 24 passing tests,
-`python -m src.data.prepare` reproduces the 55,531 / 11,899 / 11,900 split with
-seed 42, and `python main.py analyze` writes the dataset summary and confirms
-the cancellation/status consistency rule. On the same day, `origin/main` was
-fast-forward merged into `feras`, adding Member 2's regression Milestone 1 work
-— `docs/members/MEMBER2.md` (commit `b19c449`) and a supplementary regression
-walkthrough notebook under `notebook/` (commit `ed8e721`). After the merge
-`feras` and `origin/main` point at the same commit (`b19c449`); `feras` leads
-`origin/feras` by those two commits until it is pushed. The remaining
-Milestone 1 Member 6 items are the LaTeX report sections, Member 1's
-pull-request review, and the submission archive plus clean-extraction smoke
-test (scheduled for 5 November 2026).
+- Member 1 — preprocessing pipeline, PCA/LDA (`src/features/dimensionality.py`),
+  and the unified inference loader (`src/inference/loader.py`).
+- Member 3 — classification baseline and models (`src/classification/`), using
+  the shared loader and split.
+- Member 4 — clustering analysis (`src/clustering/clustering.py`); still needs
+  the config/split fixes tracked in `docs/reviews/M1-fix-checklist.md`.
+- Member 5 — evaluation metrics and logging (`src/evaluation/`) and
+  cross-validation/tuning (`src/tuning/`); `docs/leakage_audit.md` started.
+
+`python -m pytest` reports **32 passing tests**. On 3 November the shared
+`config.yaml` and `.gitignore` were restored after a task PR had overwritten
+them, and force-committed clustering outputs plus a duplicate `H2.csv` were
+removed from version control (they regenerate locally). The dataset still lives
+only at `data/H2.csv`.
+
+**Still to do (Member 6, M2):** the `train`/`tune`/`evaluate`/`predict` CLI
+commands, the application shell and pages (built against saved artifacts, no
+retraining on startup), the artifact/inference round-trip tests, and the
+submission archive plus clean-extraction smoke test (scheduled 5 November).
+
+The team was notified in
+[issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
+All commits link to the repository owner's or the contributing teammate's
+GitHub account.
