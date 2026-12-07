@@ -12,11 +12,12 @@
 # All plots are saved without displaying.
 # Models and preprocessing objects are saved for inference.
 # Every execution uses a separate output directory.
+# A stable summary.json manifest points to the latest run.
 # ============================================================
 
 import warnings
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
@@ -96,12 +97,8 @@ def evaluate_clustering(X, labels):
         }
 
     return {
-        "Silhouette": float(
-            silhouette_score(X, labels)
-        ),
-        "DaviesBouldin": float(
-            davies_bouldin_score(X, labels)
-        )
+        "Silhouette": float(silhouette_score(X, labels)),
+        "DaviesBouldin": float(davies_bouldin_score(X, labels))
     }
 
 
@@ -115,23 +112,13 @@ def cluster_size_statistics(labels):
     )
 
     return {
-        "SmallestClusterPercentage": float(
-            percentages.min()
-        ),
-        "LargestClusterPercentage": float(
-            percentages.max()
-        ),
-        "NumberOfClusters": int(
-            percentages.size
-        )
+        "SmallestClusterPercentage": float(percentages.min()),
+        "LargestClusterPercentage": float(percentages.max()),
+        "NumberOfClusters": int(percentages.size)
     }
 
 
-def check_cluster_balance(
-    row,
-    min_percentage,
-    max_percentage
-):
+def check_cluster_balance(row, min_percentage, max_percentage):
     """Check whether a clustering result meets size criteria."""
 
     return bool(
@@ -141,14 +128,9 @@ def check_cluster_balance(
     )
 
 
-def add_composite_ranking(
-    data,
-    metric_columns,
-    weights=None
-):
+def add_composite_ranking(data, metric_columns, weights=None):
     """
     Rank configurations using multiple metrics.
-
     Lower CompositeScore indicates a better ranking.
     """
 
@@ -160,11 +142,7 @@ def add_composite_ranking(
             for column in metric_columns
         }
 
-    total_score = pd.Series(
-        0.0,
-        index=result.index
-    )
-
+    total_score = pd.Series(0.0, index=result.index)
     total_weight = 0.0
 
     for column in metric_columns:
@@ -195,36 +173,20 @@ def add_composite_ranking(
     if total_weight == 0:
         result["CompositeScore"] = np.nan
     else:
-        result["CompositeScore"] = (
-            total_score / total_weight
-        )
+        result["CompositeScore"] = total_score / total_weight
 
     return result
 
 
-def prepare_new_bookings(
-    new_data,
-    feature_config,
-    missing_values
-):
+def prepare_new_bookings(new_data, feature_config, missing_values):
     """
     Apply the same feature engineering used during training.
-
-    Input:
-        Raw booking records as a pandas DataFrame.
-
-    Output:
-        DataFrame containing the engineered features.
     """
 
     data = new_data.copy()
-
     data.columns = data.columns.str.strip()
 
-    for col in data.select_dtypes(
-        include=["object", "string"]
-    ).columns:
-
+    for col in data.select_dtypes(include=["object", "string"]).columns:
         data[col] = (
             data[col]
             .astype("string")
@@ -241,15 +203,9 @@ def prepare_new_bookings(
         if all(col in data.columns for col in columns):
 
             data["TotalStay"] = (
-                pd.to_numeric(
-                    data[columns[0]],
-                    errors="coerce"
-                )
+                pd.to_numeric(data[columns[0]], errors="coerce")
                 +
-                pd.to_numeric(
-                    data[columns[1]],
-                    errors="coerce"
-                )
+                pd.to_numeric(data[columns[1]], errors="coerce")
             )
 
     # TotalGuests
@@ -277,9 +233,7 @@ def prepare_new_bookings(
         source = feature_config["has_company"]["source_column"]
 
         if source in data.columns:
-            data["HasCompany"] = (
-                data[source].notna().astype(int)
-            )
+            data["HasCompany"] = data[source].notna().astype(int)
 
     # HasAgent
     if feature_config["has_agent"]["enabled"]:
@@ -287,16 +241,12 @@ def prepare_new_bookings(
         source = feature_config["has_agent"]["source_column"]
 
         if source in data.columns:
-            data["HasAgent"] = (
-                data[source].notna().astype(int)
-            )
+            data["HasAgent"] = data[source].notna().astype(int)
 
     # HasSpecialRequests
     if feature_config["has_special_requests"]["enabled"]:
 
-        source = (
-            feature_config["has_special_requests"]["source_column"]
-        )
+        source = feature_config["has_special_requests"]["source_column"]
 
         if source in data.columns:
 
@@ -305,19 +255,14 @@ def prepare_new_bookings(
                 errors="coerce"
             ).fillna(0)
 
-            data["HasSpecialRequests"] = (
-                requests > 0
-            ).astype(int)
+            data["HasSpecialRequests"] = (requests > 0).astype(int)
 
     return data
 
 
 def predict_new_bookings(new_data, model_bundle):
     """
-    Assign clusters to new booking records.
-
-    The same feature engineering, selected columns,
-    preprocessing and final K-Means model are used.
+    Assign clusters to new booking records using the saved bundle.
     """
 
     data = prepare_new_bookings(
@@ -341,22 +286,17 @@ def predict_new_bookings(new_data, model_bundle):
 
     X_new = data[feature_columns].copy()
 
-    X_new_processed = model_bundle[
-        "preprocessor"
-    ].transform(X_new)
-
-    X_new_processed = to_dense_array(
-        X_new_processed
-    )
+    X_new_processed = model_bundle["preprocessor"].transform(X_new)
+    X_new_processed = to_dense_array(X_new_processed)
 
     if not np.isfinite(X_new_processed).all():
         raise ValueError(
             "New data preprocessing produced invalid values."
         )
 
-    predictions = model_bundle[
-        "final_kmeans"
-    ].predict(X_new_processed)
+    predictions = model_bundle["final_kmeans"].predict(
+        X_new_processed
+    )
 
     result = data.copy()
     result["PredictedCluster"] = predictions
@@ -388,8 +328,7 @@ def save_cluster_profiles(
     )
 
     cluster_sizes["Percentage"] = (
-        100 * cluster_sizes["Count"]
-        / len(profile_data)
+        100 * cluster_sizes["Count"] / len(profile_data)
     )
 
     cluster_sizes.to_csv(
@@ -447,16 +386,14 @@ def save_cluster_profiles(
                 )
             })
 
-    categorical_profile = pd.DataFrame(
-        categorical_rows
-    )
+    categorical_profile = pd.DataFrame(categorical_rows)
 
     categorical_profile.to_csv(
         output_dir / f"{prefix}_categorical_modes_k{k}.csv",
         index=False
     )
 
-    # Assignments
+    # Cluster assignments
     assignments = pd.DataFrame({
         "RowIndex": data["OriginalRowIndex"].to_numpy(),
         "Cluster": np.asarray(labels),
@@ -469,6 +406,177 @@ def save_cluster_profiles(
     )
 
     return cluster_sizes
+
+
+def write_clustering_manifest(
+    base_dir,
+    base_output_dir,
+    output_dir,
+    n_rows_used,
+    selected_features_path,
+    metrics_path,
+    k_selection_path,
+    selected_k,
+    min_k,
+    max_k
+):
+    """
+    Write the stable manifest used by Member 6.
+
+    The manifest is saved in the base clustering output folder.
+    Its file paths point to the latest timestamped run folder.
+    Only existing output files are included.
+    """
+
+    def relative_path(path):
+        return Path(path).resolve().relative_to(
+            Path(base_dir).resolve()
+        ).as_posix()
+
+    def existing_file(path):
+        path = Path(path)
+
+        if path.exists() and path.is_file():
+            return relative_path(path)
+
+        return None
+
+    figures = {
+        "pca_2d": existing_file(
+            output_dir / "final_clusters_pca.png"
+        ),
+        "dendrogram": existing_file(
+            output_dir / "agglomerative_dendrogram.png"
+        ),
+        "elbow": existing_file(
+            output_dir / "kmeans_elbow.png"
+        ),
+        "silhouette": existing_file(
+            output_dir / "kmeans_silhouette.png"
+        )
+    }
+
+    # Omit figure keys if their files do not exist.
+    figures = {
+        key: value
+        for key, value in figures.items()
+        if value is not None
+    }
+
+    profiles = {
+        "numeric": existing_file(
+            output_dir / f"final_numeric_means_k{selected_k}.csv"
+        ),
+        "categorical": existing_file(
+            output_dir / f"final_categorical_modes_k{selected_k}.csv"
+        ),
+        "sizes": existing_file(
+            output_dir / f"final_cluster_sizes_k{selected_k}.csv"
+        )
+    }
+
+    missing_profiles = [
+        key for key, value in profiles.items()
+        if value is None
+    ]
+
+    if missing_profiles:
+        raise FileNotFoundError(
+            "Required cluster profile files are missing: "
+            + ", ".join(missing_profiles)
+        )
+
+    feature_subset = existing_file(selected_features_path)
+    metrics_table = existing_file(metrics_path)
+    k_selection_table = existing_file(k_selection_path)
+
+    if feature_subset is None:
+        raise FileNotFoundError(
+            "Selected clustering features file was not found."
+        )
+
+    if metrics_table is None:
+        raise FileNotFoundError(
+            "Algorithm comparison table was not found."
+        )
+
+    if k_selection_table is None:
+        raise FileNotFoundError(
+            "K-selection table was not found."
+        )
+
+    manifest = {
+        "generated_at": datetime.now(timezone.utc).isoformat().replace(
+            "+00:00",
+            "Z"
+        ),
+        "n_rows_used": int(n_rows_used),
+        "feature_subset": feature_subset,
+        "selected_algorithm": "KMeans",
+        "selected_k": int(selected_k),
+        "selection_reason": (
+            "K=4 is the fixed project decision for the final K-Means "
+            "model. Other K values are evaluated for diagnostic "
+            "comparison and do not replace the predetermined value."
+        ),
+        "algorithms_compared": [
+            "KMeans",
+            "Agglomerative",
+            "GMM"
+        ],
+        "metrics_table": metrics_table,
+        "k_selection": {
+            "table": k_selection_table,
+            "selected_k": int(selected_k),
+            "range": [
+                int(min_k),
+                int(max_k)
+            ]
+        },
+        "figures": figures,
+        "profiles": profiles
+    }
+
+    # Verify that all paths included in the manifest exist.
+    paths_to_check = [
+        manifest["feature_subset"],
+        manifest["metrics_table"],
+        manifest["k_selection"]["table"]
+    ]
+
+    paths_to_check.extend(manifest["figures"].values())
+    paths_to_check.extend(manifest["profiles"].values())
+
+    for path in paths_to_check:
+
+        absolute_path = Path(base_dir) / path
+
+        if not absolute_path.is_file():
+            raise FileNotFoundError(
+                f"Manifest references a missing file: {path}"
+            )
+
+    base_output_dir.mkdir(parents=True, exist_ok=True)
+
+    summary_path = base_output_dir / "summary.json"
+
+    with open(
+        summary_path,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            manifest,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
+
+    print("\nManifest created successfully:")
+    print(summary_path.resolve())
+
+    return summary_path
 
 
 # ============================================================
@@ -712,10 +820,7 @@ def run_clustering(CONFIG):
 
     df.columns = df.columns.str.strip()
 
-    for col in df.select_dtypes(
-        include=["object", "string"]
-    ).columns:
-
+    for col in df.select_dtypes(include=["object", "string"]).columns:
         df[col] = (
             df[col]
             .astype("string")
@@ -813,9 +918,7 @@ def run_clustering(CONFIG):
         if col in df.columns
     ]
 
-    clustering_features = (
-        numerical_features + categorical_features
-    )
+    clustering_features = numerical_features + categorical_features
 
     if len(clustering_features) < 2:
         raise ValueError(
@@ -831,6 +934,10 @@ def run_clustering(CONFIG):
     print("\nExcluded features:")
     print(excluded_features)
 
+    selected_features_path = (
+        OUTPUT_DIR / "selected_clustering_features.csv"
+    )
+
     pd.DataFrame({
         "Feature": clustering_features,
         "Type": [
@@ -839,7 +946,7 @@ def run_clustering(CONFIG):
             for col in clustering_features
         ]
     }).to_csv(
-        OUTPUT_DIR / "selected_clustering_features.csv",
+        selected_features_path,
         index=False
     )
 
@@ -900,7 +1007,6 @@ def run_clustering(CONFIG):
     print("=" * 70)
 
     numeric_analysis = df.select_dtypes(include=np.number)
-
     analysis_rows = []
 
     for col in numeric_analysis.columns:
@@ -968,9 +1074,7 @@ def run_clustering(CONFIG):
     if numerical_features:
 
         n_cols = 3
-        n_rows = int(
-            np.ceil(len(numerical_features) / n_cols)
-        )
+        n_rows = int(np.ceil(len(numerical_features) / n_cols))
 
         fig, axes = plt.subplots(
             n_rows,
@@ -993,17 +1097,11 @@ def run_clustering(CONFIG):
                 edgecolor="black"
             )
 
-            axes[i].set_title(
-                f"Distribution of {col}"
-            )
-
+            axes[i].set_title(f"Distribution of {col}")
             axes[i].set_xlabel(col)
             axes[i].set_ylabel("Frequency")
 
-        for i in range(
-            len(numerical_features),
-            len(axes)
-        ):
+        for i in range(len(numerical_features), len(axes)):
             axes[i].axis("off")
 
         plt.tight_layout()
@@ -1059,9 +1157,7 @@ def run_clustering(CONFIG):
     regular_numeric_pipeline = Pipeline([
         (
             "imputer",
-            SimpleImputer(
-                strategy=numeric_imputation_strategy
-            )
+            SimpleImputer(strategy=numeric_imputation_strategy)
         ),
         (
             "scaler",
@@ -1072,9 +1168,7 @@ def run_clustering(CONFIG):
     log_numeric_pipeline = Pipeline([
         (
             "imputer",
-            SimpleImputer(
-                strategy=numeric_imputation_strategy
-            )
+            SimpleImputer(strategy=numeric_imputation_strategy)
         ),
         (
             "log_transform",
@@ -1260,14 +1354,8 @@ def run_clustering(CONFIG):
         train_labels = model.fit_predict(X_train_processed)
         metric_labels = train_labels[metric_indices]
 
-        metrics = evaluate_clustering(
-            X_metric,
-            metric_labels
-        )
-
-        size_stats = cluster_size_statistics(
-            metric_labels
-        )
+        metrics = evaluate_clustering(X_metric, metric_labels)
+        size_stats = cluster_size_statistics(metric_labels)
 
         kmeans_optimization_rows.append({
             "K": k,
@@ -1470,8 +1558,10 @@ def run_clustering(CONFIG):
     )
 
     selection_df["AnalysisRank"] = (
-        selection_df["CompositeScore"]
-        .rank(method="min", ascending=True)
+        selection_df["CompositeScore"].rank(
+            method="min",
+            ascending=True
+        )
     )
 
     # K=4 is fixed. Ranking cannot override it.
@@ -1481,8 +1571,10 @@ def run_clustering(CONFIG):
         selection_df["K"] == FIXED_K
     )
 
+    k_selection_path = OUTPUT_DIR / "kmeans_k_selection.csv"
+
     selection_df.to_csv(
-        OUTPUT_DIR / "kmeans_k_selection.csv",
+        k_selection_path,
         index=False
     )
 
@@ -1592,9 +1684,7 @@ def run_clustering(CONFIG):
 
             agg_optimization_rows.append(row)
 
-    agg_optimization_df = pd.DataFrame(
-        agg_optimization_rows
-    )
+    agg_optimization_df = pd.DataFrame(agg_optimization_rows)
 
     agg_optimization_df.to_csv(
         OUTPUT_DIR / "agglomerative_optimization_metrics.csv",
@@ -1602,12 +1692,6 @@ def run_clustering(CONFIG):
     )
 
     print(agg_optimization_df.to_string(index=False))
-
-    # Agglomerative selection:
-    # 1. Keep configurations with valid metrics.
-    # 2. Prefer balanced configurations if any exist.
-    # 3. If none are balanced, rank all valid configurations.
-    # 4. Always report whether the selected configuration is balanced.
 
     agg_valid = agg_optimization_df[
         agg_optimization_df["Silhouette"].notna()
@@ -1809,9 +1893,7 @@ def run_clustering(CONFIG):
                     f"Reason: {error}"
                 )
 
-    gmm_optimization_df = pd.DataFrame(
-        gmm_optimization_rows
-    )
+    gmm_optimization_df = pd.DataFrame(gmm_optimization_rows)
 
     if gmm_optimization_df.empty:
         raise ValueError(
@@ -1825,7 +1907,6 @@ def run_clustering(CONFIG):
 
     print(gmm_optimization_df.to_string(index=False))
 
-    # GMM retains its convergence and cluster-size requirements.
     gmm_eligible = gmm_optimization_df[
         gmm_optimization_df["Converged"]
         & gmm_optimization_df["Silhouette"].notna()
@@ -1861,19 +1942,11 @@ def run_clustering(CONFIG):
 
         best_gmm_row = gmm_eligible.iloc[0]
 
-        best_gmm_components = int(
-            best_gmm_row["Components"]
-        )
-
-        best_gmm_covariance = str(
-            best_gmm_row["CovarianceType"]
-        )
+        best_gmm_components = int(best_gmm_row["Components"])
+        best_gmm_covariance = str(best_gmm_row["CovarianceType"])
 
         best_gmm_model = gmm_models[
-            (
-                best_gmm_components,
-                best_gmm_covariance
-            )
+            (best_gmm_components, best_gmm_covariance)
         ]
 
         print("\nSelected GMM components:", best_gmm_components)
@@ -1973,7 +2046,6 @@ def run_clustering(CONFIG):
     print("BASELINE VS OPTIMIZED COMPARISON")
     print("=" * 70)
 
-    # K-Means: optimized means fixed K=4.
     kmeans_optimized_row = {
         "Algorithm": "KMeans",
         "Configuration": "Optimized - Fixed K",
@@ -2081,8 +2153,10 @@ def run_clustering(CONFIG):
         sort=False
     )
 
+    metrics_path = OUTPUT_DIR / "all_algorithms_comparison.csv"
+
     all_algorithm_comparison.to_csv(
-        OUTPUT_DIR / "all_algorithms_comparison.csv",
+        metrics_path,
         index=False
     )
 
@@ -2096,7 +2170,6 @@ def run_clustering(CONFIG):
     print("FINAL K-MEANS MODEL")
     print("=" * 70)
 
-    # Final K remains fixed at 4.
     final_kmeans = KMeans(
         n_clusters=FIXED_K,
         random_state=RANDOM_STATE,
@@ -2110,7 +2183,6 @@ def run_clustering(CONFIG):
     final_labels = final_kmeans.predict(X_processed)
 
     df["Cluster"] = final_labels
-
     df["DataSplit"] = "unknown"
 
     df.loc[train_positions, "DataSplit"] = "train"
@@ -2229,10 +2301,7 @@ def run_clustering(CONFIG):
 
     print(
         "PCA explained variance:",
-        round(
-            float(pca.explained_variance_ratio_.sum()),
-            4
-        )
+        round(float(pca.explained_variance_ratio_.sum()), 4)
     )
 
     # ========================================================
@@ -2277,9 +2346,7 @@ def run_clustering(CONFIG):
                 "ARI": ari
             })
 
-    final_stability_df = pd.DataFrame(
-        final_stability_pairs
-    )
+    final_stability_df = pd.DataFrame(final_stability_pairs)
 
     final_stability_df.to_csv(
         OUTPUT_DIR / "final_kmeans_stability_pairs.csv",
@@ -2296,25 +2363,21 @@ def run_clustering(CONFIG):
     print("SAVING MODEL ARTIFACTS")
     print("=" * 70)
 
-    # Save the fitted preprocessing pipeline.
     joblib.dump(
         preprocessor,
         MODELS_DIR / "preprocessor.joblib"
     )
 
-    # Save the final K-Means model.
     joblib.dump(
         final_kmeans,
         MODELS_DIR / "final_kmeans_k4.joblib"
     )
 
-    # Save PCA.
     joblib.dump(
         pca,
         MODELS_DIR / "pca.joblib"
     )
 
-    # Save the selected GMM only if a valid model exists.
     if best_gmm_model is not None:
 
         joblib.dump(
@@ -2331,7 +2394,6 @@ def run_clustering(CONFIG):
             "GMM artifact was not created."
         )
 
-    # Save a complete model bundle for inference.
     model_bundle = {
         "preprocessor": preprocessor,
         "final_kmeans": final_kmeans,
@@ -2351,7 +2413,6 @@ def run_clustering(CONFIG):
         MODELS_DIR / "clustering_model_bundle.joblib"
     )
 
-    # Save feature schema.
     feature_schema = {
         "feature_columns": clustering_features,
         "numerical_features": numerical_features,
@@ -2386,9 +2447,7 @@ def run_clustering(CONFIG):
 
     decision_rows = []
 
-    for feature, decision_data in CONFIG[
-        "feature_decisions"
-    ].items():
+    for feature, decision_data in CONFIG["feature_decisions"].items():
 
         decision_rows.append({
             "Feature": feature,
@@ -2396,9 +2455,7 @@ def run_clustering(CONFIG):
             "Reason": decision_data["reason"]
         })
 
-    feature_decisions_df = pd.DataFrame(
-        decision_rows
-    )
+    feature_decisions_df = pd.DataFrame(decision_rows)
 
     feature_decisions_df.to_csv(
         OUTPUT_DIR / "feature_decisions.csv",
@@ -2407,60 +2464,46 @@ def run_clustering(CONFIG):
 
     config_summary = {
         "RandomState": RANDOM_STATE,
-
         "FixedFinalKMeansK": FIXED_K,
-
         "SelectedKMeansK": best_k,
-
         "SelectedAgglomerativeK": (
             best_agg_k
             if best_agg_k is not None
             else "None"
         ),
-
         "SelectedAgglomerativeLinkage": (
             best_agg_linkage
             if best_agg_linkage is not None
             else "None"
         ),
-
         "AgglomerativeSelectionStatus": agg_selection_status,
-
         "SelectedGMMComponents": (
             best_gmm_components
             if best_gmm_components is not None
             else "None"
         ),
-
         "SelectedGMMCovariance": (
             best_gmm_covariance
             if best_gmm_covariance is not None
             else "None"
         ),
-
         "BaselineK": BASELINE_K,
         "MinK": MIN_K,
         "MaxK": MAX_K,
-
         "MinimumClusterPercentage": MIN_CLUSTER_PERCENTAGE,
         "MaximumClusterPercentage": MAX_CLUSTER_PERCENTAGE,
-
         "MetricSample": len(X_metric),
         "PCASample": len(pca_indices),
         "AgglomerativeSample": len(X_agg),
         "DendrogramSample": len(X_dendrogram),
-
         "TrainingRows": len(train_positions),
         "ValidationRows": len(validation_positions),
         "TestRows": len(test_positions),
-
         "PreprocessorFit": "Training only",
         "KMeansFit": "Training only",
         "GMMFit": "Training only",
         "AgglomerativeEvaluation": "Common training-only sample",
-
         "CommonMetricSample": True,
-
         "KSelectionMethod": "Fixed K = 4",
         "ModelArtifactsSaved": True,
         "InferenceBundleSaved": True
@@ -2506,9 +2549,9 @@ def run_clustering(CONFIG):
     assert not agg_optimization_df.empty
     assert not gmm_optimization_df.empty
 
-    assert set(
-        kmeans_optimization_df["K"]
-    ) == set(range(MIN_K, MAX_K + 1))
+    assert set(kmeans_optimization_df["K"]) == set(
+        range(MIN_K, MAX_K + 1)
+    )
 
     selected_row = selection_df[
         selection_df["K"] == FIXED_K
@@ -2528,7 +2571,43 @@ def run_clustering(CONFIG):
     assert (MODELS_DIR / "feature_schema.json").exists()
 
     # ========================================================
-    # 32. FINAL SUMMARY
+    # 32. CREATE MANIFEST FOR MEMBER 6
+    # ========================================================
+
+    print("\n" + "=" * 70)
+    print("CREATING CLUSTERING MANIFEST")
+    print("=" * 70)
+
+    summary_path = write_clustering_manifest(
+        base_dir=BASE_DIR,
+        base_output_dir=BASE_OUTPUT_DIR,
+        output_dir=OUTPUT_DIR,
+        n_rows_used=len(df),
+        selected_features_path=selected_features_path,
+        metrics_path=metrics_path,
+        k_selection_path=k_selection_path,
+        selected_k=FIXED_K,
+        min_k=MIN_K,
+        max_k=MAX_K
+    )
+
+    # Read the manifest again to verify valid JSON.
+    with open(
+        summary_path,
+        "r",
+        encoding="utf-8"
+    ) as file:
+
+        saved_manifest = json.load(file)
+
+    assert saved_manifest["selected_k"] == FIXED_K
+    assert saved_manifest["selected_algorithm"] == "KMeans"
+    assert saved_manifest["n_rows_used"] == len(df)
+
+    print("Manifest validation passed.")
+
+    # ========================================================
+    # 33. FINAL SUMMARY
     # ========================================================
 
     print("\nDataset rows:", len(df))
@@ -2564,11 +2643,15 @@ def run_clustering(CONFIG):
     print("\nAll output files saved in:")
     print(OUTPUT_DIR.resolve())
 
+    print("\nClustering manifest saved in:")
+    print(summary_path.resolve())
+
     print("\nClustering analysis completed successfully.")
 
     return {
         "output_dir": OUTPUT_DIR,
         "models_dir": MODELS_DIR,
+        "summary_path": summary_path,
         "fixed_k": FIXED_K,
         "model_bundle_path": (
             MODELS_DIR / "clustering_model_bundle.joblib"
@@ -2577,7 +2660,7 @@ def run_clustering(CONFIG):
 
 
 # ============================================================
-# 33. SCRIPT ENTRY POINT
+# 34. SCRIPT ENTRY POINT
 # ============================================================
 
 if __name__ == "__main__":
@@ -2603,4 +2686,5 @@ if __name__ == "__main__":
     print("\nClustering run completed.")
     print("Output directory:", result["output_dir"])
     print("Models directory:", result["models_dir"])
+    print("Manifest:", result["summary_path"])
     print("Fixed K:", result["fixed_k"])
