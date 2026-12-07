@@ -17,13 +17,20 @@ and review notes in this repository.
 
 ## Member 4 — Clustering (blocking: hard-rule violations)
 
-- [ ] Delete the root `H2.csv` duplicate; read `data/H2.csv` instead. (AGENT.md §5)
-- [ ] Remove the ~55 generated `.png`/`.csv` artifacts committed at the repo root. (AGENT.md §5/§10)
-- [ ] `git rm --cached` the 24 force-added files under `outputs/clustering/`; keep only `.gitkeep`. (AGENT.md §5)
-- [ ] Restore the shared `config.yaml`; move clustering settings to a scoped file or namespaced block; coordinate shared-config changes with Member 6. (shared infrastructure)
-- [ ] Re-point `src/clustering/clustering.py` at `load_h2` (+ `load_split`); apply any row filtering after loading/splitting and document it (currently runs on 79,163 rows, not 79,330). (AGENT.md §3/§9.2; decision note)
-- [ ] Remove `src/clustering/.gitkeep` now that real module files exist. (AGENT.md §5)
-- [ ] Re-run; confirm outputs land under `outputs/clustering/` and are git-ignored.
+> Update (3 Nov, after merging `origin/main` into `feras`): the cleanup PRs #5–#8
+> **moved** the junk rather than removing it — the root `H2.csv` and ~90 generated
+> artifacts were relocated under `outputs/clustering_results/` and force-committed
+> via a `.gitignore` override. Member 6 has now restored hygiene on `feras`
+> (see the checked items); the remaining unchecked items are Member 4's code/config
+> responsibilities.
+
+- [x] Remove the root `H2.csv` duplicate and the stray generated artifacts from tracking. (done by Member 6: `git rm --cached outputs/clustering_results`; now git-ignored)
+- [x] `git rm --cached` the force-added clustering outputs; keep generated files on disk only. (done by Member 6)
+- [x] Restore the shared `config.yaml` identity (name, remove `member`/`milestone`/`data_file` rebrand; keep `tuning`). (done by Member 6; clustering sections retained so `clustering.py` keeps running)
+- [x] Revert the `.gitignore` override that un-ignored `outputs/clustering_results/*`. (done by Member 6)
+- [ ] **Member 4:** move the clustering-specific sections out of the shared `config.yaml` into a clustering-scoped config (e.g. `src/clustering/clustering_config.yaml`) and point `clustering.py` at it.
+- [ ] **Member 4:** re-point `src/clustering/clustering.py` at `load_h2` (+ `load_split`); apply any row filtering after loading/splitting and document it (currently runs on 79,163 rows, not 79,330). (AGENT.md §3/§9.2; decision note)
+- [ ] **Member 4:** stop writing generated outputs into Git; confirm they land under `outputs/` and are git-ignored.
 - [ ] Member 3 reviews the clustering fix (review ring 3 → 4) before re-merge.
 
 ## Member 2 — Regression (shared-split reconciliation)

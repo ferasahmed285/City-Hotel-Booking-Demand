@@ -1,6 +1,0 @@
-Cluster,LeadTime,TotalStay,Adults,Children,Babies,PreviousCancellations,PreviousBookingsNotCanceled,ADR
-0,265.0,2.0,2.0,0.0,0.0,1.0,0.0,70.0
-1,102.0,3.0,2.0,0.0,0.0,0.0,0.0,101.5
-2,65.0,3.0,2.0,1.0,0.0,0.0,0.0,148.5
-3,4.0,1.0,1.0,0.0,0.0,0.0,6.0,66.0
-4,13.0,2.0,1.0,0.0,0.0,0.0,0.0,95.0
