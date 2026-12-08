@@ -23,15 +23,26 @@ and review notes in this repository.
 > via a `.gitignore` override. Member 6 has now restored hygiene on `feras`
 > (see the checked items); the remaining unchecked items are Member 4's code/config
 > responsibilities.
+>
+> Update (3 Nov, after PRs #11/#12 — "Refactor clustering pipeline for main
+> integration" / "Update clustering implementation"): Member 4 addressed the
+> code items. `src/clustering/clustering.py` now imports `load_h2` + `load_split`,
+> loads the full 79,330 rows, asserts the shared split is full-size, disjoint, and
+> complete, then cleans rows **after** loading and maps the shared split's
+> train/validation/test indices onto the cleaned positions (lines ~789–999),
+> raising if any cleaned row falls outside the split. Generated files go to a
+> per-run folder under `outputs/clustering/` with a `summary.json` manifest and
+> are git-ignored; no clustering outputs are tracked. Only the config-separation
+> item remains.
 
 - [x] Remove the root `H2.csv` duplicate and the stray generated artifacts from tracking. (done by Member 6: `git rm --cached outputs/clustering_results`; now git-ignored)
 - [x] `git rm --cached` the force-added clustering outputs; keep generated files on disk only. (done by Member 6)
 - [x] Restore the shared `config.yaml` identity (name, remove `member`/`milestone`/`data_file` rebrand; keep `tuning`). (done by Member 6; clustering sections retained so `clustering.py` keeps running)
 - [x] Revert the `.gitignore` override that un-ignored `outputs/clustering_results/*`. (done by Member 6)
-- [ ] **Member 4:** move the clustering-specific sections out of the shared `config.yaml` into a clustering-scoped config (e.g. `src/clustering/clustering_config.yaml`) and point `clustering.py` at it.
-- [ ] **Member 4:** re-point `src/clustering/clustering.py` at `load_h2` (+ `load_split`); apply any row filtering after loading/splitting and document it (currently runs on 79,163 rows, not 79,330). (AGENT.md §3/§9.2; decision note)
-- [ ] **Member 4:** stop writing generated outputs into Git; confirm they land under `outputs/` and are git-ignored.
-- [ ] Member 3 reviews the clustering fix (review ring 3 → 4) before re-merge.
+- [ ] **Member 4:** move the clustering-specific sections out of the shared `config.yaml` into a clustering-scoped config (e.g. `src/clustering/clustering_config.yaml`) and point `clustering.py` at it. (still open — `kmeans`/`gmm`/`dendrogram`/`feature_decisions`/etc. remain in the shared file)
+- [x] **Member 4 (PRs #11/#12):** re-point `src/clustering/clustering.py` at `load_h2` (+ `load_split`); apply any row filtering after loading/splitting and document it. Now loads the full 79,330 rows, filters after the split, and maps the shared split onto cleaned positions.
+- [x] **Member 4 (PRs #11/#12):** stop writing generated outputs into Git; outputs land under `outputs/clustering/run_*/` with a `summary.json` manifest and are git-ignored.
+- [ ] Member 3 reviews the clustering fix (review ring 3 → 4) before re-merge. (PRs #11/#12 are already merged to `main`; a retrospective review is still worth recording.)
 
 ## Member 2 — Regression (shared-split reconciliation)
 
@@ -46,7 +57,8 @@ and review notes in this repository.
 ## Member 6 — Infrastructure / quality
 
 - [ ] Review Member 1's pull request when it opens (review ring 6 → 1).
-- [ ] Re-verify repo hygiene after Member 4's cleanup: no root `H2.csv`, no force-added outputs, shared `config.yaml` intact, `pytest` green.
+- [x] Re-verify repo hygiene after Member 4's cleanup: no root `H2.csv`, no force-added outputs, shared `config.yaml` intact, `pytest` green. (re-verified 3 Nov after PRs #11/#12: no tracked clustering outputs, `outputs/*`/`artifacts/*` git-ignored, 51 tests pass)
+- [x] Build the M2 interface deliverables: `train`/`tune`/`evaluate`/`predict`/`cluster` CLI commands and the application shell (`src/app/`, `main.py`). (commit `a79146d`; real-time `predict` from saved artifacts; dependency-free app shell renders the eight §13 surfaces)
 - [ ] Collect the pending report sections into `docs/report/` and update the contributions table.
 - [ ] (Scheduled 5 Nov) Build the submission ZIP excluding trained models/fitted pipelines; run the clean-extraction smoke test.
 
