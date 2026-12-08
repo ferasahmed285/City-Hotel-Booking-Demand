@@ -101,6 +101,64 @@ this file instead of rerunning EDA on startup.
 `analyze` does not create the split. Run the bootstrap command first so the
 summary can report the shared split metadata.
 
+## Milestone 2 commands
+
+All machine-learning logic lives under `src/`; `main.py` only parses arguments
+and dispatches. Train and tune use the train/validation rows only; `evaluate`
+is the single command that reads the held-out test rows.
+
+```powershell
+# Train a registered model on the train split and save the artifact + sidecar
+python main.py train --task classification --model "Random Forest"
+
+# List the registered models shown in the error if the name is wrong
+python main.py train --task classification --model KNN
+
+# Tune on train/validation only (needs a search space under config `tuning`)
+python main.py tune --task classification --model "Random Forest"
+
+# Evaluate saved models on the held-out test set (only this reads test rows)
+python main.py evaluate --task classification --model all
+
+# Clustering (Member 4's pipeline; writes a run folder + summary.json manifest)
+python main.py cluster --algorithm all
+```
+
+Registered classification models: `KNN`, `Random Forest`, `Linear SVM`
+(Member 3). Regression (`ADR`) has no model owner yet, so a regression request
+exits non-zero and lists the available models.
+
+### Real-time prediction
+
+`predict` loads a saved artifact and infers on new booking records. It never
+calls `fit`. Supply a JSON file or inline `--set KEY=VALUE` fields; features you
+omit are defaulted to missing and the pipeline's imputers fill them.
+
+```powershell
+# From a JSON file (one record or a list of records)
+python main.py predict --task classification --input examples/booking_example.json
+
+# Inline fields; a note lists any features defaulted to missing
+python main.py predict --task classification --set LeadTime=30 --set Adults=2 --set Country=PRT
+```
+
+### Application shell
+
+The app renders the eight required surfaces from saved outputs and artifacts;
+it never retrains on startup.
+
+```powershell
+# Print every page
+python main.py app
+
+# A single page: dataset, train, comparison, tuning, adr,
+# cancellation, clustering, selected
+python main.py app --page comparison
+
+# Interactive page selection (requires a terminal)
+python main.py app --interactive
+```
+
 ## Use the shared split
 
 Every task must use the same persisted indices:
@@ -129,8 +187,12 @@ python -m pytest
 The current suite covers the schema contract, duplicate-column rejection,
 sentinel normalization, data-quality counts, split sizes, disjointness, full
 coverage, determinism, save/load identity, stratified splits, split-config
-validation, and the CLI (`--help`, `analyze`, summary contents, missing config,
-and invalid commands).
+validation, the CLI (`--help`, `analyze`, summary contents, missing config,
+invalid commands, and the M2 `train`/`tune`/`evaluate`/`predict`/`cluster`
+dispatch and exit codes), the leakage controls (target/status excluded, test
+rows read only by `evaluate`), the artifact round-trip (save, load, predict
+without refitting), and the application shell (all eight pages render from
+saved outputs).
 
 ## Repository layout
 
@@ -154,9 +216,11 @@ and invalid commands).
 │   ├── reviews/      # Code reviews and the M1 fix checklist
 │   └── report/       # LaTeX progress report (one section per member)
 ├── notebook/         # Supplementary exploratory notebooks (not the main solution)
+├── examples/         # Sample prediction input (e.g. booking_example.json)
 ├── src/
 │   ├── analysis/        # Dataset summary used by the CLI and app (Member 6)
 │   ├── data/            # Loader, schema validation, shared split (Member 6)
+│   ├── app/             # CLI command handlers, model registry, app shell (Member 6)
 │   ├── preprocessing/   # Preprocessing pipeline (Member 1)
 │   ├── features/        # PCA/LDA dimensionality reduction (Member 1)
 │   ├── inference/       # Unified artifact loader for inference (Member 1)
@@ -239,16 +303,25 @@ integrated on `main`:
 - Member 5 — evaluation metrics and logging (`src/evaluation/`) and
   cross-validation/tuning (`src/tuning/`); `docs/leakage_audit.md` started.
 
-`python -m pytest` reports **32 passing tests**. On 3 November the shared
+`python -m pytest` reports **51 passing tests**. On 3 November the shared
 `config.yaml` and `.gitignore` were restored after a task PR had overwritten
 them, and force-committed clustering outputs plus a duplicate `H2.csv` were
 removed from version control (they regenerate locally). The dataset still lives
 only at `data/H2.csv`.
 
-**Still to do (Member 6, M2):** the `train`/`tune`/`evaluate`/`predict` CLI
-commands, the application shell and pages (built against saved artifacts, no
-retraining on startup), the artifact/inference round-trip tests, and the
-submission archive plus clean-extraction smoke test (scheduled 5 November).
+**Milestone 2 interface and quality (Member 6):** the `train`, `tune`,
+`evaluate`, `predict`, and `cluster` CLI commands dispatch to the task modules
+and the shared inference loader; `predict` performs real-time inference from a
+saved artifact without retraining. The application shell (`python main.py app`)
+renders the eight required surfaces from saved outputs and artifacts. New tests
+cover the leakage controls, the artifact round-trip, the M2 CLI dispatch and
+exit codes, and the app smoke path. Regression (`ADR`) has no model owner yet,
+so its CLI path exits non-zero and lists the available models.
+
+**Still to do (Member 6, M2):** integrate each task owner's page content into
+the app shell as it lands, add a regression model once a task owner provides
+one, and build the submission archive plus clean-extraction smoke test
+(scheduled 5 November).
 
 The team was notified in
 [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).

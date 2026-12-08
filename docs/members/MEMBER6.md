@@ -72,28 +72,31 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
 | Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
-| Infrastructure tests | Partial | 32 tests pass (24 schema/split/config/CLI from Member 6 + metrics/logger/tuning from Member 5); re-verified 3 Nov after merging `origin/main`; app and inference round-trip tests come with M2 |
+| Infrastructure tests | Partial | 51 tests pass (M1 schema/split/config/CLI + Member 5 metrics/tuning + M2 leakage/inference/CLI/app smoke); re-verified 3 Nov |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
 | Progress-report assembly + contributions table | In progress | LaTeX report scaffolded at `docs/report/`; contributions table drafted; Members 1/3/4/5 sections still placeholders |
 | Member 6 report section | Done | `docs/report/sections/member6.tex` — infrastructure, reproducibility, data/split, and infrastructure leakage controls |
 | Merge + hygiene restore | Done (3 Nov) | `origin/main` merged into `feras`; restored shared `config.yaml` identity and `.gitignore`; un-tracked ~84 force-added clustering outputs + duplicate `H2.csv`; moved stray root notebook into `notebook/`. 32 tests pass. See `docs/reviews/`. |
 | Clustering-page contract | Done | `docs/contracts/clustering-page.md` defines the manifest Member 4 writes and the read-only page Member 6 renders |
-| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Not started | Next M2 task; will dispatch to the task modules and the inference loader (`src/inference/loader.py`) |
-| M2 app shell + pages | Not started | M2 work; built against `outputs/*` manifests and `artifacts/` (no retraining on startup) |
+| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Done (3 Nov) | `src/app/commands.py` dispatches to the task modules and `src/inference/loader.py`; `cluster` runs Member 4's pipeline; regression exits non-zero (no model owner yet). Added to `main.py`. |
+| M2 app shell + pages | Done (3 Nov) | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. `python main.py app`. |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
 | Working tree | Clean; `feras` synced with `origin/feras` | `origin/main` merged into `feras` on 3 Nov (brings in Members 1/3/4/5 work), followed by the hygiene restore; about to merge back to `main` so the team has the clean state |
 | Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; teammate commits keep their own authorship; issue #2 records the collaborator re-sync notice |
 | Teammate code merged | Input | On `feras`/`main`: Member 1 preprocessing + PCA/LDA + inference loader; Member 3 classification; Member 4 clustering (needs config/split fixes); Member 5 metrics/tuning + leakage audit start. Outstanding fixes tracked in `docs/reviews/M1-fix-checklist.md`. |
 
-> **Next action:** build the M2 Member 6 deliverables — the `train`/`tune`/
-> `evaluate`/`predict` CLI commands dispatching to the task modules and the
-> inference loader, then the application shell and pages (dataset info,
-> comparison, tuning, regression/classification prediction, clustering per
-> `docs/contracts/clustering-page.md`). Review Member 1's work per the review
-> ring. Submission archive + clean-extraction smoke test remain scheduled for
-> 5 November.
+> **Next action:** integrate each task owner's page content into the app shell
+> as it lands, add a regression model to the registry once a task owner provides
+> one, and build the submission archive + clean-extraction smoke test (5 Nov).
+> The M2 CLI (`train`/`tune`/`evaluate`/`predict`/`cluster`), real-time
+> `predict`, and the application shell are done. Review Member 1's work per the
+> review ring.
+>
+> **Bonus marks (confirmed):** 2 for a CLI/GUI/Web interface, 1 for real-time
+> prediction. The CLI satisfies the interface mark; `predict` loading a saved
+> artifact satisfies real-time prediction. Both are implemented and tested.
 
 ---
 
@@ -324,12 +327,13 @@ Report duty: write the data/split leakage controls for your own report section. 
 | `tests/test_schema.py` | 31 exact labels, shape, sentinel normalization, duplicate-column rejection, missing/duplicate reporting | Done |
 | `tests/test_split.py` | Sizes, disjointness, full coverage, determinism, save/load identity, commit metadata, different seed differs | Done |
 | `tests/test_prepare.py` | Split strategy/stratify configuration validation; fails before reading data on invalid config | Done |
-| `tests/test_no_leakage.py` | Target/status fields excluded; clustering gets no target; test indices not used by train/tune | With features |
-| `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | With features |
+| `tests/test_no_leakage.py` | Target/status fields excluded; clustering gets no target; test indices not used by train/tune | Done |
+| `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | Done |
 | `tests/test_cli.py` | `--help`, `analyze`, summary contents, missing config, invalid commands | Done |
-| `tests/test_app_smoke.py` | App modules import and pages render with artifacts present | With app |
+| `tests/test_cli_m2.py` | `train`/`tune`/`evaluate`/`predict`/`cluster` dispatch, error paths, exit codes | Done |
+| `tests/test_app_smoke.py` | App modules import and all eight pages render from saved outputs | Done |
 
-Current result: **24 tests pass** (`python -m pytest`).
+Current result: **51 tests pass** (`python -m pytest`).
 
 ### 6.2 Quality rules
 
@@ -443,15 +447,15 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 
 ## Appendix C — M2 checklist (Member 6 only)
 
-- [ ] App shell, navigation, and dataset page work
-- [ ] CLI `train`, `tune`, `evaluate`, `predict` work
-- [ ] Artifact metadata and inference round-trip verified
-- [ ] Prediction forms use the approved feature list
+- [x] App shell, navigation, and dataset page work
+- [x] CLI `train`, `tune`, `evaluate`, `predict` work
+- [x] Artifact metadata and inference round-trip verified
+- [x] Prediction forms use the approved feature list
 - [ ] Task pages from Members 2–5 integrated into the app
-- [ ] Comparison and tuning views read saved outputs
-- [ ] App loads artifacts and predicts without retraining
-- [ ] App/CLI smoke tests pass
-- [ ] `pytest` passes
+- [x] Comparison and tuning views read saved outputs
+- [x] App loads artifacts and predicts without retraining
+- [x] App/CLI smoke tests pass
+- [x] `pytest` passes
 - [ ] README has exact commands and artifact-generation instructions
 - [ ] README includes GitHub URL and submitted commit SHA
 - [ ] ZIP excludes trained models and fitted pipelines
