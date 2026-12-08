@@ -3,9 +3,9 @@
 
 \emph{Author: Member~6 (Infrastructure, application, quality). This section
 covers the repository rails, the read-only data loader and schema validation,
-the single shared split, the Milestone~1 CLI, the test suite, and the
-infrastructure-level leakage controls. Model-specific decisions belong to the
-task owners' sections.}
+the single shared split, the command-line interface, the application shell and
+inference path, the test suite, and the infrastructure-level leakage controls.
+Model-specific decisions belong to the task owners' sections.}
 
 \subsection{Repository and reproducibility}
 
@@ -73,16 +73,52 @@ split via \code{src.data.split.load\_split} on the full frame from
 prohibited; see the decision note
 \code{docs/decisions/data-handling-and-split.md}.}
 
-\subsection{Milestone 1 CLI and dataset summary}
+\subsection{Command-line interface and dataset summary}
 
-\code{main.py analyze} loads and validates H2, writes the dataset summary to
-\code{outputs/analysis/dataset\_summary.json}, and prints the shape,
+\code{main.py} is a thin dispatcher: it parses arguments and calls handlers in
+\code{src/app/}, keeping all machine-learning logic under \code{src/}. The
+Milestone~1 command \code{analyze} loads and validates H2, writes the dataset
+summary to \code{outputs/analysis/dataset\_summary.json}, and prints the shape,
 missing-value and duplicate counts, the \code{ADR} profile, the
-\code{IsCanceled} distribution, the shared-split sizes, and a verified
-consistency rule. The application reads this saved summary instead of recomputing
-EDA at startup. The Milestone~2 commands
-(\code{train}, \code{tune}, \code{evaluate}, \code{cluster}, \code{predict}),
-the application shell, and inference are not implemented yet.
+\code{IsCanceled} distribution, the shared-split sizes, and the verified
+cancellation/status consistency rule. The application reads this saved summary
+instead of recomputing EDA at startup.
+
+Milestone~2 adds \code{train}, \code{tune}, \code{evaluate}, \code{predict}, and
+\code{cluster}. Each dispatches to a task owner's module through a small model
+registry (\code{src/app/registry.py}) that maps a task and model name to an
+unfitted estimator. \code{train} fits a registered model on the training rows
+and saves the pipeline with a JSON sidecar (task, model, feature contract,
+split seed, data SHA-256); \code{tune} runs cross-validation on the
+train/validation rows only via Member~5's search module and saves the best
+estimator; \code{evaluate} is the single command that reads the held-out test
+rows, scoring saved models with Member~5's metrics; \code{cluster} runs
+Member~4's clustering pipeline. Invalid task/model combinations exit non-zero
+with a message listing the available models. Regression (\code{ADR}) has no
+task owner yet, so its path exits cleanly with such a message rather than
+inventing a model Member~6 does not own.
+
+\subsection{Application shell and real-time inference}
+
+The application shell (\code{python main.py app}, implemented in
+\code{src/app/shell.py} and \code{src/app/pages.py}) renders the eight required
+surfaces --- dataset information, train-or-load, model comparison, tuning
+results, ADR prediction, cancellation prediction, clustering analysis, and the
+selected model with its evaluation --- from saved outputs and artifacts. It is
+dependency-free so a clean clone with only the pinned requirements can launch
+it, and it never retrains on startup: pages read
+\code{outputs/analysis/\allowbreak dataset\_summary.json},
+\code{outputs/metrics/*}, \code{outputs/tuning/*}, the clustering
+\code{summary.json} manifest, and the saved model sidecars.
+
+\inlinenote{\textbf{Inference contract.} \code{predict} and the prediction
+pages load a saved pipeline through the unified loader
+(\code{src/inference/loader.py}, Member~1) and call \code{predict}; they never
+call \code{fit}. Features omitted from a prediction request default to missing
+and are handled by the pipeline's imputers, so a partial form submission still
+produces a prediction. This real-time, load-and-predict path is the
+interface-plus-prediction deliverable (and the project bonus for a working
+interface with real-time prediction).}
 
 \subsection{Verified data-quality facts}
 
@@ -112,35 +148,60 @@ task owners' decisions mechanically:
 \begin{itemize}[nosep]
   \item \textbf{Split before fit.} The split is created on raw positional rows;
         preprocessing is fitted afterwards on training rows only.
-  \item \textbf{Test set protection.} Only the evaluation path reads the test
-        indices, and only once; training and tuning use train/validation only.
+  \item \textbf{Test set protection.} Only \code{evaluate} reads the test
+        indices, and only once; \code{train} and \code{tune} are given the
+        train/validation rows only.
   \item \textbf{Target-proxy blocking.} \code{IsCanceled},
         \code{ReservationStatus}, and \code{ReservationStatusDate} are treated
         as leakage-prone by default; any exception requires the task owner's
         written justification.
   \item \textbf{Immutable split.} One split file is shared; no per-task splits.
+  \item \textbf{Load, don't refit.} The inference path loads a saved pipeline
+        and predicts; a round-trip test confirms the fitted estimator's state
+        is unchanged after prediction.
 \end{itemize}
 
 \subsection{Testing and verification}
 
-The current suite (\code{python -m pytest}) is \textbf{24 passing} tests,
-covering the 31-label schema contract, duplicate-column rejection, sentinel
-normalisation, data-quality counts, split sizes/disjointness/coverage/
-determinism, save/load identity, stratified-split and split-config validation,
-and the CLI (\code{--help}, \code{analyze}, summary contents, missing config,
-invalid commands). On 3~November~2026 the three smoke commands were re-run and
+The current suite (\code{python -m pytest}) is \textbf{51 passing} tests. The
+Milestone~1 infrastructure tests cover the 31-label schema contract,
+duplicate-column rejection, sentinel normalisation, data-quality counts, split
+sizes/disjointness/coverage/determinism, save/load identity, stratified-split
+and split-config validation, and the \code{analyze} CLI. The Milestone~2 tests
+add the leakage controls (target/status fields excluded, test rows read only by
+\code{evaluate}), the artifact round-trip (save, load, and predict without
+refitting), the \code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster}
+dispatch and exit codes, and an application smoke test that renders all eight
+pages from saved outputs. On 3~November~2026 the smoke commands were re-run and
 confirmed:
 
 \begin{lstlisting}
-python -m pytest            # 24 passed
-python -m src.data.prepare  # train=55,531 validation=11,899 test=11,900 (seed 42)
-python main.py analyze      # summary written; cancellation/status rule verified
+python -m pytest                       # 51 passed
+python -m src.data.prepare             # train=55,531 validation=11,899 test=11,900
+python main.py analyze                 # summary written; status rule verified
+python main.py train --task classification --model KNN
+python main.py evaluate --task classification --model all
+python main.py predict --task classification --input examples/booking_example.json
 \end{lstlisting}
 
-\subsection{Status and remaining Member 6 Milestone 1 items}
+A worked end-to-end run (KNN) trained on the 55{,}531 training rows and scored
+on the held-out test rows at accuracy~0.79 and F\textsubscript{1}~0.74, then
+predicted on a sample booking --- all through saved artifacts with no
+retraining.
 
-Done: repository structure, config, pinned dependencies, README, loader,
-shared split, \code{analyze} CLI, dataset summary, and the 24-test suite.
-Remaining: review Member~1's pull request when it opens, and (scheduled for
-5~November) build the submission archive excluding trained models/fitted
-pipelines and run the clean-extraction smoke test.
+\subsection{Status and remaining Member 6 items}
+
+Done: repository structure, config, pinned dependencies, README, the read-only
+loader, the shared split, the full command-line interface
+(\code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster}),
+the dependency-free application shell with all eight surfaces, the
+load-and-predict inference path, and the 51-test suite.
+
+Remaining: review Member~1's pull request when it opens; integrate each task
+owner's richer page content into the shell as it lands; assemble the final
+report once the other sections arrive; and (scheduled for 5~November) build the
+submission archive excluding trained models and fitted pipelines and run the
+clean-extraction smoke test. One cross-cutting gap outside Member~6's ownership
+affects an app surface: no task owner has supplied a regression (\code{ADR})
+model, so the regression command and the ADR prediction page remain empty by
+design until one is registered.

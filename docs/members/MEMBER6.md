@@ -456,8 +456,8 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] App loads artifacts and predicts without retraining
 - [x] App/CLI smoke tests pass
 - [x] `pytest` passes
-- [ ] README has exact commands and artifact-generation instructions
-- [ ] README includes GitHub URL and submitted commit SHA
+- [x] README has exact commands and artifact-generation instructions
+- [x] README includes GitHub URL and submitted commit SHA (SHA read from `git rev-parse HEAD` at freeze)
 - [ ] ZIP excludes trained models and fitted pipelines
 - [ ] ZIP verified from a clean extraction
 - [ ] Final report assembled and consistent
