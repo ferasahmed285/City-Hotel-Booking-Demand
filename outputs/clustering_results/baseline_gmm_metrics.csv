@@ -1,0 +1,2 @@
+Algorithm,Configuration,Components,CovarianceType,AIC,BIC,Converged,Silhouette,DaviesBouldin,SmallestClusterPercentage,LargestClusterPercentage,NumberOfClusters
+GMM,Baseline,3,diag,-676223.0968228636,-674228.9827904037,True,0.05977471212924852,3.0071288236968177,11.166666666666666,52.83333333333333,3

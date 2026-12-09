@@ -260,24 +260,26 @@ def prepare_new_bookings(new_data, feature_config, missing_values):
     return data
 
 
-def predict_new_bookings(new_data, model_bundle):
+def predict_new_bookings(new_data, model_bundle, algorithm="kmeans"):
     """
-    Assign clusters to new booking records using the saved bundle.
+    Predict clusters for new bookings.
+
+    K-Means and GMM use native predict(). Agglomerative uses nearest
+    cluster centroid because AgglomerativeClustering has no predict().
     """
+    algorithm = str(algorithm).strip().lower()
+    if algorithm not in {"kmeans", "gmm", "agglomerative"}:
+        raise ValueError(
+            "algorithm must be 'kmeans', 'gmm', or 'agglomerative'."
+        )
 
     data = prepare_new_bookings(
         new_data,
         model_bundle["feature_engineering"],
         model_bundle["missing_values"]
     )
-
     feature_columns = model_bundle["feature_columns"]
-
-    missing = [
-        col for col in feature_columns
-        if col not in data.columns
-    ]
-
+    missing = [col for col in feature_columns if col not in data.columns]
     if missing:
         raise ValueError(
             "New booking data is missing required features: "
@@ -285,23 +287,76 @@ def predict_new_bookings(new_data, model_bundle):
         )
 
     X_new = data[feature_columns].copy()
-
-    X_new_processed = model_bundle["preprocessor"].transform(X_new)
-    X_new_processed = to_dense_array(X_new_processed)
-
-    if not np.isfinite(X_new_processed).all():
-        raise ValueError(
-            "New data preprocessing produced invalid values."
-        )
-
-    predictions = model_bundle["final_kmeans"].predict(
-        X_new_processed
+    X_new_processed = to_dense_array(
+        model_bundle["preprocessor"].transform(X_new)
     )
+    if not np.isfinite(X_new_processed).all():
+        raise ValueError("New data preprocessing produced invalid values.")
+
+    if algorithm == "kmeans":
+        model = model_bundle.get("final_kmeans")
+        if model is None:
+            raise ValueError("The bundle does not contain a K-Means model.")
+        predictions = model.predict(X_new_processed)
+        assignment_method = "KMeans.predict"
+
+    elif algorithm == "gmm":
+        model = model_bundle.get("selected_gmm")
+        if model is None:
+            raise ValueError("No selected GMM model exists in this bundle.")
+        predictions = model.predict(X_new_processed)
+        assignment_method = "GaussianMixture.predict"
+
+    else:
+        centroids = model_bundle.get("agglomerative_centroids")
+        cluster_ids = model_bundle.get("agglomerative_cluster_ids")
+        if centroids is None or cluster_ids is None:
+            raise ValueError(
+                "No selected Agglomerative centroids exist in this bundle."
+            )
+
+        centroids = np.asarray(centroids, dtype=float)
+        cluster_ids = np.asarray(cluster_ids)
+        if (
+            centroids.ndim != 2
+            or centroids.shape[0] != len(cluster_ids)
+            or centroids.shape[1] != X_new_processed.shape[1]
+        ):
+            raise ValueError(
+                "Agglomerative centroids do not match the feature dimensions."
+            )
+
+        distances = (
+            (X_new_processed[:, None, :] - centroids[None, :, :]) ** 2
+        ).sum(axis=2)
+        predictions = cluster_ids[np.argmin(distances, axis=1)]
+        assignment_method = "Nearest Agglomerative cluster centroid"
 
     result = data.copy()
     result["PredictedCluster"] = predictions
-
+    result["PredictionAlgorithm"] = algorithm
+    result["AssignmentMethod"] = assignment_method
     return result
+
+
+def load_model_bundle(model_bundle_path):
+    """Load and validate a saved clustering model bundle."""
+    model_bundle_path = Path(model_bundle_path)
+    if not model_bundle_path.is_file():
+        raise FileNotFoundError(
+            f"Model bundle was not found: {model_bundle_path}"
+        )
+    bundle = joblib.load(model_bundle_path)
+    required = [
+        "preprocessor", "final_kmeans", "feature_columns",
+        "feature_engineering", "missing_values"
+    ]
+    missing = [key for key in required if key not in bundle]
+    if missing:
+        raise ValueError(
+            "Incomplete model bundle. Missing keys: " + ", ".join(missing)
+        )
+    return bundle
 
 
 def save_cluster_profiles(
@@ -418,7 +473,11 @@ def write_clustering_manifest(
     k_selection_path,
     selected_k,
     min_k,
-    max_k
+    max_k,
+    models_dir,
+    selected_agg_k=None,
+    selected_agg_linkage=None,
+    agg_selection_status=None
 ):
     """
     Write the stable manifest used by Member 6.
@@ -505,6 +564,34 @@ def write_clustering_manifest(
             "K-selection table was not found."
         )
 
+    models = {
+        "preprocessor": existing_file(models_dir / "preprocessor.joblib"),
+        "kmeans": existing_file(
+            models_dir / f"final_kmeans_k{selected_k}.joblib"
+        ),
+        "pca": existing_file(models_dir / "pca.joblib"),
+        "model_bundle": existing_file(
+            models_dir / "clustering_model_bundle.joblib"
+        ),
+        "feature_schema": existing_file(models_dir / "feature_schema.json")
+    }
+
+    if selected_agg_k is not None:
+        models["agglomerative"] = existing_file(
+            models_dir / "selected_agglomerative.joblib"
+        )
+    if (models_dir / "selected_gmm.joblib").exists():
+        models["gmm"] = existing_file(models_dir / "selected_gmm.joblib")
+
+    missing_models = [
+        key for key, value in models.items() if value is None
+    ]
+    if missing_models:
+        raise FileNotFoundError(
+            "Required model artifacts are missing: "
+            + ", ".join(missing_models)
+        )
+
     manifest = {
         "generated_at": datetime.now(timezone.utc).isoformat().replace(
             "+00:00",
@@ -514,6 +601,11 @@ def write_clustering_manifest(
         "feature_subset": feature_subset,
         "selected_algorithm": "KMeans",
         "selected_k": int(selected_k),
+        "selected_agglomerative": {
+            "k": int(selected_agg_k) if selected_agg_k is not None else None,
+            "linkage": selected_agg_linkage,
+            "selection_status": agg_selection_status
+        },
         "selection_reason": (
             "K=4 is the fixed project decision for the final K-Means "
             "model. Other K values are evaluated for diagnostic "
@@ -534,7 +626,8 @@ def write_clustering_manifest(
             ]
         },
         "figures": figures,
-        "profiles": profiles
+        "profiles": profiles,
+        "models": models
     }
 
     # Verify that all paths included in the manifest exist.
@@ -546,6 +639,7 @@ def write_clustering_manifest(
 
     paths_to_check.extend(manifest["figures"].values())
     paths_to_check.extend(manifest["profiles"].values())
+    paths_to_check.extend(manifest["models"].values())
 
     for path in paths_to_check:
 
@@ -1693,36 +1787,86 @@ def run_clustering(CONFIG):
 
     print(agg_optimization_df.to_string(index=False))
 
+    # Keep only configurations with valid clustering metrics.
     agg_valid = agg_optimization_df[
-        agg_optimization_df["Silhouette"].notna()
-        & agg_optimization_df["DaviesBouldin"].notna()
+        np.isfinite(agg_optimization_df["Silhouette"])
+        & np.isfinite(agg_optimization_df["DaviesBouldin"])
     ].copy()
 
-    agg_balanced = agg_valid[
-        agg_valid["ClusterSizeOK"]
-    ].copy()
+    # Progressively relax the minimum cluster-size constraint.
+    # The maximum cluster-size constraint is intentionally retained.
+    relaxation_thresholds = []
+    for threshold in [
+        MIN_CLUSTER_PERCENTAGE,
+        min(MIN_CLUSTER_PERCENTAGE, 0.5),
+        min(MIN_CLUSTER_PERCENTAGE, 0.1),
+        0.0
+    ]:
+        threshold = float(threshold)
+        if threshold not in relaxation_thresholds:
+            relaxation_thresholds.append(threshold)
 
-    if not agg_balanced.empty:
+    agg_relaxation_log = []
+    agg_candidates = pd.DataFrame()
+    selected_agg_min_percentage = None
 
-        agg_candidates = agg_balanced
-        agg_selection_status = (
-            "Selected from balanced configurations"
+    print("\nAgglomerative progressive cluster-size relaxation:")
+
+    for stage_number, min_percentage in enumerate(
+        relaxation_thresholds,
+        start=1
+    ):
+        stage_candidates = agg_valid[
+            (
+                agg_valid["SmallestClusterPercentage"]
+                >= min_percentage
+            )
+            & (
+                agg_valid["LargestClusterPercentage"]
+                <= MAX_CLUSTER_PERCENTAGE
+            )
+        ].copy()
+
+        found_at_stage = not stage_candidates.empty
+        agg_relaxation_log.append({
+            "Stage": stage_number,
+            "MinimumClusterPercentage": min_percentage,
+            "MaximumClusterPercentage": MAX_CLUSTER_PERCENTAGE,
+            "ValidConfigurations": int(len(agg_valid)),
+            "EligibleConfigurations": int(len(stage_candidates)),
+            "SelectedAtThisStage": bool(found_at_stage)
+        })
+
+        print(
+            f"Stage {stage_number}: minimum >= {min_percentage:.3f}% | "
+            f"maximum <= {MAX_CLUSTER_PERCENTAGE:.3f}% | "
+            f"eligible = {len(stage_candidates)}"
         )
 
-    elif not agg_valid.empty:
+        if found_at_stage:
+            agg_candidates = stage_candidates
+            selected_agg_min_percentage = min_percentage
+            break
 
-        agg_candidates = agg_valid
-        agg_selection_status = (
-            "No balanced configuration found; "
-            "selected best valid configuration"
-        )
-
-    else:
-
-        agg_candidates = pd.DataFrame()
-        agg_selection_status = "No valid configuration found"
+    pd.DataFrame(agg_relaxation_log).to_csv(
+        OUTPUT_DIR / "agglomerative_relaxation_log.csv",
+        index=False
+    )
 
     if not agg_candidates.empty:
+        agg_candidates["ClusterSizeOKAtSelectedThreshold"] = (
+            (
+                agg_candidates["SmallestClusterPercentage"]
+                >= selected_agg_min_percentage
+            )
+            & (
+                agg_candidates["LargestClusterPercentage"]
+                <= MAX_CLUSTER_PERCENTAGE
+            )
+        )
+        agg_candidates["SelectedMinimumClusterPercentage"] = (
+            selected_agg_min_percentage
+        )
 
         agg_candidates = add_composite_ranking(
             agg_candidates,
@@ -1733,40 +1877,81 @@ def run_clustering(CONFIG):
                 "LargestClusterPercentage"
             ]
         )
-
         agg_candidates = agg_candidates.sort_values(
             "CompositeScore",
             ascending=True
         )
 
-        best_agg_row = agg_candidates.iloc[0]
-
+        best_agg_row = agg_candidates.iloc[0].copy()
         best_agg_k = int(best_agg_row["K"])
         best_agg_linkage = str(best_agg_row["Linkage"])
 
-        best_agg_row = best_agg_row.copy()
+        if selected_agg_min_percentage == MIN_CLUSTER_PERCENTAGE:
+            agg_selection_status = (
+                "Selected without relaxing the configured minimum "
+                "cluster-size threshold"
+            )
+        else:
+            agg_selection_status = (
+                "Selected after progressive relaxation of the minimum "
+                "cluster-size threshold"
+            )
         best_agg_row["SelectionStatus"] = agg_selection_status
 
         print("\nSelected Agglomerative K:", best_agg_k)
         print("Selected linkage:", best_agg_linkage)
         print("Selection status:", agg_selection_status)
+        print("Minimum cluster percentage used:", selected_agg_min_percentage)
         print(
-            "Cluster balance satisfied:",
+            "Cluster balance satisfied at original threshold:",
             bool(best_agg_row["ClusterSizeOK"])
         )
 
     else:
-
         best_agg_row = None
         best_agg_k = None
         best_agg_linkage = None
-
+        agg_selection_status = (
+            "No valid configuration satisfied the maximum cluster-size "
+            "constraint, even after minimum-size relaxation"
+        )
         print("\nNo valid Agglomerative configuration was found.")
+        print(
+            "All minimum-size relaxation stages were attempted, but no "
+            "configuration satisfied the maximum cluster-size constraint."
+        )
 
     agg_candidates.to_csv(
         OUTPUT_DIR / "agglomerative_eligible_configurations.csv",
         index=False
     )
+
+    # AgglomerativeClustering has no native predict() method.
+    # Save its selected fitted estimator and centroids for approximate
+    # nearest-centroid assignment of future bookings.
+    selected_agglomerative_model = None
+    agglomerative_centroids = None
+    agglomerative_cluster_ids = None
+
+    if best_agg_k is not None:
+        selected_agglomerative_model = AgglomerativeClustering(
+            n_clusters=best_agg_k,
+            linkage=best_agg_linkage
+        )
+        selected_agg_labels = (
+            selected_agglomerative_model.fit_predict(X_agg)
+        )
+        agglomerative_cluster_ids = np.sort(
+            np.unique(selected_agg_labels)
+        )
+        agglomerative_centroids = np.vstack([
+            X_agg[selected_agg_labels == cluster_id].mean(axis=0)
+            for cluster_id in agglomerative_cluster_ids
+        ])
+        print(
+            "Selected Agglomerative model fitted on the common "
+            f"training-only sample ({len(X_agg)} rows)."
+        )
 
     # ========================================================
     # 21. GMM BASELINE
@@ -2379,24 +2564,54 @@ def run_clustering(CONFIG):
     )
 
     if best_gmm_model is not None:
-
         joblib.dump(
             best_gmm_model,
             MODELS_DIR / "selected_gmm.joblib"
         )
-
         print("Selected GMM model saved.")
-
     else:
-
         print(
             "No selected GMM model was available; "
             "GMM artifact was not created."
         )
 
+    if selected_agglomerative_model is not None:
+        joblib.dump(
+            {
+                "model": selected_agglomerative_model,
+                "centroids": agglomerative_centroids,
+                "cluster_ids": agglomerative_cluster_ids,
+                "k": best_agg_k,
+                "linkage": best_agg_linkage,
+                "training_sample_size": int(len(X_agg)),
+                "assignment_method": (
+                    "Nearest centroid; approximate because "
+                    "AgglomerativeClustering has no predict() method."
+                )
+            },
+            MODELS_DIR / "selected_agglomerative.joblib"
+        )
+        print("Selected Agglomerative model and centroids saved.")
+    else:
+        print(
+            "No selected Agglomerative model was available; "
+            "Agglomerative artifact was not created."
+        )
+
     model_bundle = {
         "preprocessor": preprocessor,
         "final_kmeans": final_kmeans,
+        "selected_gmm": best_gmm_model,
+        "selected_agglomerative": selected_agglomerative_model,
+        "agglomerative_centroids": agglomerative_centroids,
+        "agglomerative_cluster_ids": agglomerative_cluster_ids,
+        "agglomerative_k": best_agg_k,
+        "agglomerative_linkage": best_agg_linkage,
+        "agglomerative_assignment_method": (
+            "Nearest cluster centroid"
+            if agglomerative_centroids is not None
+            else None
+        ),
         "pca": pca,
         "feature_columns": clustering_features,
         "numerical_features": numerical_features,
@@ -2570,6 +2785,11 @@ def run_clustering(CONFIG):
     assert (MODELS_DIR / "clustering_model_bundle.joblib").exists()
     assert (MODELS_DIR / "feature_schema.json").exists()
 
+    if best_gmm_model is not None:
+        assert (MODELS_DIR / "selected_gmm.joblib").exists()
+    if selected_agglomerative_model is not None:
+        assert (MODELS_DIR / "selected_agglomerative.joblib").exists()
+
     # ========================================================
     # 32. CREATE MANIFEST FOR MEMBER 6
     # ========================================================
@@ -2588,7 +2808,11 @@ def run_clustering(CONFIG):
         k_selection_path=k_selection_path,
         selected_k=FIXED_K,
         min_k=MIN_K,
-        max_k=MAX_K
+        max_k=MAX_K,
+        models_dir=MODELS_DIR,
+        selected_agg_k=best_agg_k,
+        selected_agg_linkage=best_agg_linkage,
+        agg_selection_status=agg_selection_status
     )
 
     # Read the manifest again to verify valid JSON.
@@ -2603,6 +2827,8 @@ def run_clustering(CONFIG):
     assert saved_manifest["selected_k"] == FIXED_K
     assert saved_manifest["selected_algorithm"] == "KMeans"
     assert saved_manifest["n_rows_used"] == len(df)
+    assert "models" in saved_manifest
+    assert saved_manifest["models"]["model_bundle"] is not None
 
     print("Manifest validation passed.")
 
@@ -2630,7 +2856,7 @@ def run_clustering(CONFIG):
 
     print("\nPreprocessor fitted on training data only.")
     print("K-Means and GMM fitted on training data only.")
-    print("Agglomerative evaluated on a training-only sample.")
+    print("Agglomerative fitted/evaluated on a training-only sample.")
     print("All algorithms used the same metric sample.")
     print("Validation and test data were not used for model selection.")
 

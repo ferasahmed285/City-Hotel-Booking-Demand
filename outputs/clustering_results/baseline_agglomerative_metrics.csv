@@ -1,0 +1,2 @@
+Algorithm,Configuration,Linkage,K,Silhouette,DaviesBouldin,SmallestClusterPercentage,LargestClusterPercentage,NumberOfClusters
+Agglomerative,Baseline,ward,3,0.3310082496186333,0.9822416093861227,0.03333333333333333,92.46666666666667,3
