@@ -1,0 +1,4 @@
+Algorithm,Configuration,K,Silhouette,DaviesBouldin,SmallestClusterPercentage,LargestClusterPercentage,NumberOfClusters,MeanARI,MinARI,Stable,Linkage,CovarianceType,AIC,BIC
+KMeans,Optimized - Fixed K,4.0,0.19589364775300025,1.8052356795684639,5.866666666666666,64.3,4.0,0.9999622630771189,0.9999371051285315,True,,,,
+Agglomerative,No acceptable configuration,,,,,,,,,,,,,
+GMM,Optimized,9.0,0.12906104506626043,1.8666978662462332,2.166666666666667,24.433333333333334,9.0,,,,,spherical,83256.72357964904,86331.98377428597
