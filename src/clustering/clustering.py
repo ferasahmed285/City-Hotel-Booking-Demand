@@ -17,6 +17,7 @@
 
 import warnings
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -176,6 +177,89 @@ def add_composite_ranking(data, metric_columns, weights=None):
         result["CompositeScore"] = total_score / total_weight
 
     return result
+
+
+
+def balanced_refine_labels(X, initial_labels, min_percentage=5.0,
+                           max_percentage=60.0, max_iter=30):
+    """Refine hierarchical labels using capacity-constrained centroid assignment.
+
+    The initial hierarchy supplies the starting centroids. Points are then
+    reassigned to those centroids while enforcing minimum and maximum cluster
+    capacities. This is a constrained refinement step, not vanilla
+    AgglomerativeClustering output.
+    """
+    X = np.asarray(X, dtype=float)
+    initial_labels = np.asarray(initial_labels)
+    cluster_ids = np.sort(np.unique(initial_labels))
+    n_samples = len(X)
+    n_clusters = len(cluster_ids)
+
+    min_count = int(np.ceil(n_samples * min_percentage / 100.0))
+    max_count = int(np.floor(n_samples * max_percentage / 100.0))
+
+    if n_clusters * min_count > n_samples:
+        raise ValueError("Minimum cluster-size constraint is infeasible for this K.")
+    if n_clusters * max_count < n_samples:
+        raise ValueError("Maximum cluster-size constraint is infeasible for this K.")
+
+    centroids = np.vstack([
+        X[initial_labels == cluster_id].mean(axis=0)
+        for cluster_id in cluster_ids
+    ])
+    labels = np.zeros(n_samples, dtype=int)
+
+    for _ in range(max_iter):
+        distances = ((X[:, None, :] - centroids[None, :, :]) ** 2).sum(axis=2)
+        # Assign high-confidence points first; every cluster has a hard cap.
+        sorted_distances = np.sort(distances, axis=1)
+        margins = (sorted_distances[:, 1] - sorted_distances[:, 0]
+                   if n_clusters > 1 else np.zeros(n_samples))
+        point_order = np.argsort(-margins)
+        counts = np.zeros(n_clusters, dtype=int)
+        new_labels = np.full(n_samples, -1, dtype=int)
+
+        for point_idx in point_order:
+            for cluster_idx in np.argsort(distances[point_idx]):
+                if counts[cluster_idx] < max_count:
+                    new_labels[point_idx] = cluster_idx
+                    counts[cluster_idx] += 1
+                    break
+
+        # Repair under-sized clusters by moving the least-cost points from
+        # donor clusters that remain above the minimum capacity.
+        for target_idx in range(n_clusters):
+            while counts[target_idx] < min_count:
+                donors = np.where(counts > min_count)[0]
+                if len(donors) == 0:
+                    raise RuntimeError("Could not satisfy minimum cluster-size constraint.")
+                donor_points = np.where(np.isin(new_labels, donors))[0]
+                move_cost = (distances[donor_points, target_idx]
+                             - distances[donor_points, new_labels[donor_points]])
+                best_position = int(np.argmin(move_cost))
+                point_idx = int(donor_points[best_position])
+                donor_idx = int(new_labels[point_idx])
+                new_labels[point_idx] = target_idx
+                counts[donor_idx] -= 1
+                counts[target_idx] += 1
+
+        if np.array_equal(new_labels, labels):
+            labels = new_labels
+            break
+        labels = new_labels
+        centroids = np.vstack([
+            X[labels == cluster_idx].mean(axis=0)
+            for cluster_idx in range(n_clusters)
+        ])
+
+    final_counts = np.bincount(labels, minlength=n_clusters)
+    if final_counts.min() < min_count or final_counts.max() > max_count:
+        raise RuntimeError("Balanced refinement did not satisfy cluster-size constraints.")
+
+    # Keep the original hierarchical cluster IDs for traceability.
+    id_map = {idx: cluster_ids[idx] for idx in range(n_clusters)}
+    refined_labels = np.asarray([id_map[int(label)] for label in labels])
+    return refined_labels
 
 
 def prepare_new_bookings(new_data, feature_config, missing_values):
@@ -1385,10 +1469,14 @@ def run_clustering(CONFIG):
     # 15. K-MEANS BASELINE
     # ========================================================
 
+    kmeans_training_start = time.perf_counter()
+    kmeans_candidate_times = []
+
     print("\n" + "=" * 70)
     print("K-MEANS BASELINE")
     print("=" * 70)
 
+    baseline_kmeans_start = time.perf_counter()
     baseline_kmeans = KMeans(
         n_clusters=BASELINE_K,
         random_state=RANDOM_STATE,
@@ -1398,6 +1486,7 @@ def run_clustering(CONFIG):
     baseline_kmeans_labels = baseline_kmeans.fit_predict(
         X_train_processed
     )
+    kmeans_baseline_training_seconds = time.perf_counter() - baseline_kmeans_start
 
     baseline_kmeans_metric_labels = (
         baseline_kmeans_labels[metric_indices]
@@ -1445,14 +1534,19 @@ def run_clustering(CONFIG):
             n_init=KMEANS_N_INIT_OPTIMIZATION
         )
 
+        candidate_start = time.perf_counter()
         train_labels = model.fit_predict(X_train_processed)
+        candidate_seconds = time.perf_counter() - candidate_start
         metric_labels = train_labels[metric_indices]
 
         metrics = evaluate_clustering(X_metric, metric_labels)
         size_stats = cluster_size_statistics(metric_labels)
 
+        kmeans_candidate_times.append({"K": int(k), "TrainingTimeSeconds": float(candidate_seconds)})
+
         kmeans_optimization_rows.append({
             "K": k,
+            "TrainingTimeSeconds": float(candidate_seconds),
             "Inertia": float(model.inertia_),
             **metrics,
             **size_stats
@@ -1568,6 +1662,7 @@ def run_clustering(CONFIG):
     print("=" * 70)
 
     stability_rows = []
+    kmeans_stability_fit_start = time.perf_counter()
 
     for k in STABILITY_K_VALUES:
 
@@ -1608,6 +1703,7 @@ def run_clustering(CONFIG):
             "MaxARI": float(np.max(pairwise_ari))
         })
 
+    kmeans_stability_fit_seconds = time.perf_counter() - kmeans_stability_fit_start
     stability_df = pd.DataFrame(stability_rows)
 
     stability_df.to_csv(
@@ -1712,19 +1808,26 @@ def run_clustering(CONFIG):
     # PART 2 CONTINUES INSIDE run_clustering(CONFIG)
     # ========================================================
         # ========================================================
+    kmeans_analysis_training_seconds = time.perf_counter() - kmeans_training_start
+
     # 19. AGGLOMERATIVE BASELINE
     # ========================================================
+
+    agglomerative_training_start = time.perf_counter()
+    agglomerative_candidate_times = []
 
     print("\n" + "=" * 70)
     print("AGGLOMERATIVE BASELINE")
     print("=" * 70)
 
+    agg_baseline_start = time.perf_counter()
     agg_baseline_model = AgglomerativeClustering(
         n_clusters=BASELINE_K,
         linkage="ward"
     )
 
     agg_baseline_labels = agg_baseline_model.fit_predict(X_agg)
+    agglomerative_baseline_training_seconds = time.perf_counter() - agg_baseline_start
 
     agg_baseline_row = {
         "Algorithm": "Agglomerative",
@@ -1761,19 +1864,34 @@ def run_clustering(CONFIG):
                 linkage=linkage_method
             )
 
-            labels = model.fit_predict(X_agg)
+            candidate_start = time.perf_counter()
+            raw_labels = model.fit_predict(X_agg)
+            labels = balanced_refine_labels(
+                X_agg, raw_labels,
+                min_percentage=5.0,
+                max_percentage=60.0
+            )
+            candidate_seconds = time.perf_counter() - candidate_start
+
+            agglomerative_candidate_times.append({
+                "Linkage": str(linkage_method),
+                "K": int(k),
+                "TrainingTimeSeconds": float(candidate_seconds)
+            })
 
             row = {
                 "Linkage": linkage_method,
                 "K": k,
+                "TrainingTimeSeconds": float(candidate_seconds),
                 **evaluate_clustering(X_agg, labels),
                 **cluster_size_statistics(labels)
             }
 
+            raw_size_stats = cluster_size_statistics(raw_labels)
+            row["RawSmallestClusterPercentage"] = raw_size_stats["SmallestClusterPercentage"]
+            row["RawLargestClusterPercentage"] = raw_size_stats["LargestClusterPercentage"]
             row["ClusterSizeOK"] = check_cluster_balance(
-                row,
-                MIN_CLUSTER_PERCENTAGE,
-                MAX_CLUSTER_PERCENTAGE
+                row, 5.0, 60.0
             )
 
             agg_optimization_rows.append(row)
@@ -1787,87 +1905,39 @@ def run_clustering(CONFIG):
 
     print(agg_optimization_df.to_string(index=False))
 
-    # Keep only configurations with valid clustering metrics.
+    # Strict balanced selection: no progressive threshold relaxation.
     agg_valid = agg_optimization_df[
         np.isfinite(agg_optimization_df["Silhouette"])
         & np.isfinite(agg_optimization_df["DaviesBouldin"])
+        & (agg_optimization_df["SmallestClusterPercentage"] >= 5.0)
+        & (agg_optimization_df["LargestClusterPercentage"] <= 60.0)
     ].copy()
 
-    # Progressively relax the minimum cluster-size constraint.
-    # The maximum cluster-size constraint is intentionally retained.
-    relaxation_thresholds = []
-    for threshold in [
-        MIN_CLUSTER_PERCENTAGE,
-        min(MIN_CLUSTER_PERCENTAGE, 0.5),
-        min(MIN_CLUSTER_PERCENTAGE, 0.1),
-        0.0
-    ]:
-        threshold = float(threshold)
-        if threshold not in relaxation_thresholds:
-            relaxation_thresholds.append(threshold)
-
-    agg_relaxation_log = []
-    agg_candidates = pd.DataFrame()
-    selected_agg_min_percentage = None
-
-    print("\nAgglomerative progressive cluster-size relaxation:")
-
-    for stage_number, min_percentage in enumerate(
-        relaxation_thresholds,
-        start=1
-    ):
-        stage_candidates = agg_valid[
-            (
-                agg_valid["SmallestClusterPercentage"]
-                >= min_percentage
-            )
-            & (
-                agg_valid["LargestClusterPercentage"]
-                <= MAX_CLUSTER_PERCENTAGE
-            )
-        ].copy()
-
-        found_at_stage = not stage_candidates.empty
-        agg_relaxation_log.append({
-            "Stage": stage_number,
-            "MinimumClusterPercentage": min_percentage,
-            "MaximumClusterPercentage": MAX_CLUSTER_PERCENTAGE,
-            "ValidConfigurations": int(len(agg_valid)),
-            "EligibleConfigurations": int(len(stage_candidates)),
-            "SelectedAtThisStage": bool(found_at_stage)
-        })
-
-        print(
-            f"Stage {stage_number}: minimum >= {min_percentage:.3f}% | "
-            f"maximum <= {MAX_CLUSTER_PERCENTAGE:.3f}% | "
-            f"eligible = {len(stage_candidates)}"
-        )
-
-        if found_at_stage:
-            agg_candidates = stage_candidates
-            selected_agg_min_percentage = min_percentage
-            break
-
-    pd.DataFrame(agg_relaxation_log).to_csv(
+    agg_relaxation_log = pd.DataFrame([{
+        "Stage": 1,
+        "MinimumClusterPercentage": 5.0,
+        "MaximumClusterPercentage": 60.0,
+        "ValidConfigurations": int(len(agg_optimization_df)),
+        "EligibleConfigurations": int(len(agg_valid)),
+        "SelectedAtThisStage": bool(not agg_valid.empty),
+        "Note": "Strict balance criteria; no threshold relaxation"
+    }])
+    agg_relaxation_log.to_csv(
         OUTPUT_DIR / "agglomerative_relaxation_log.csv",
         index=False
     )
 
-    if not agg_candidates.empty:
-        agg_candidates["ClusterSizeOKAtSelectedThreshold"] = (
-            (
-                agg_candidates["SmallestClusterPercentage"]
-                >= selected_agg_min_percentage
-            )
-            & (
-                agg_candidates["LargestClusterPercentage"]
-                <= MAX_CLUSTER_PERCENTAGE
-            )
-        )
-        agg_candidates["SelectedMinimumClusterPercentage"] = (
-            selected_agg_min_percentage
-        )
+    print("\nAgglomerative strict balance criteria:")
+    print("Minimum cluster percentage >= 5.000%")
+    print("Maximum cluster percentage <= 60.000%")
+    print("Eligible configurations:", len(agg_valid))
 
+    agg_candidates = agg_valid.copy()
+    selected_agg_min_percentage = 5.0
+
+    if not agg_candidates.empty:
+        agg_candidates["ClusterSizeOKAtSelectedThreshold"] = True
+        agg_candidates["SelectedMinimumClusterPercentage"] = 5.0
         agg_candidates = add_composite_ranking(
             agg_candidates,
             metric_columns=[
@@ -1878,48 +1948,29 @@ def run_clustering(CONFIG):
             ]
         )
         agg_candidates = agg_candidates.sort_values(
-            "CompositeScore",
-            ascending=True
+            "CompositeScore", ascending=True
         )
-
         best_agg_row = agg_candidates.iloc[0].copy()
         best_agg_k = int(best_agg_row["K"])
         best_agg_linkage = str(best_agg_row["Linkage"])
-
-        if selected_agg_min_percentage == MIN_CLUSTER_PERCENTAGE:
-            agg_selection_status = (
-                "Selected without relaxing the configured minimum "
-                "cluster-size threshold"
-            )
-        else:
-            agg_selection_status = (
-                "Selected after progressive relaxation of the minimum "
-                "cluster-size threshold"
-            )
+        agg_selection_status = (
+            "Selected using balanced hierarchical clustering refinement "
+            "with strict 5%-60% cluster-size constraints"
+        )
         best_agg_row["SelectionStatus"] = agg_selection_status
-
         print("\nSelected Agglomerative K:", best_agg_k)
         print("Selected linkage:", best_agg_linkage)
         print("Selection status:", agg_selection_status)
-        print("Minimum cluster percentage used:", selected_agg_min_percentage)
-        print(
-            "Cluster balance satisfied at original threshold:",
-            bool(best_agg_row["ClusterSizeOK"])
-        )
-
+        print("Minimum cluster percentage:", best_agg_row["SmallestClusterPercentage"])
+        print("Maximum cluster percentage:", best_agg_row["LargestClusterPercentage"])
     else:
         best_agg_row = None
         best_agg_k = None
         best_agg_linkage = None
         agg_selection_status = (
-            "No valid configuration satisfied the maximum cluster-size "
-            "constraint, even after minimum-size relaxation"
+            "No configuration satisfied strict 5%-60% balance constraints"
         )
-        print("\nNo valid Agglomerative configuration was found.")
-        print(
-            "All minimum-size relaxation stages were attempted, but no "
-            "configuration satisfied the maximum cluster-size constraint."
-        )
+        print("\nNo Agglomerative configuration satisfied the strict balance criteria.")
 
     agg_candidates.to_csv(
         OUTPUT_DIR / "agglomerative_eligible_configurations.csv",
@@ -1932,14 +1983,24 @@ def run_clustering(CONFIG):
     selected_agglomerative_model = None
     agglomerative_centroids = None
     agglomerative_cluster_ids = None
+    selected_agglomerative_fit_seconds = 0.0
 
     if best_agg_k is not None:
         selected_agglomerative_model = AgglomerativeClustering(
             n_clusters=best_agg_k,
             linkage=best_agg_linkage
         )
-        selected_agg_labels = (
+        selected_agg_fit_start = time.perf_counter()
+        selected_agg_raw_labels = (
             selected_agglomerative_model.fit_predict(X_agg)
+        )
+        selected_agg_labels = balanced_refine_labels(
+            X_agg, selected_agg_raw_labels,
+            min_percentage=5.0,
+            max_percentage=60.0
+        )
+        selected_agglomerative_fit_seconds = (
+            time.perf_counter() - selected_agg_fit_start
         )
         agglomerative_cluster_ids = np.sort(
             np.unique(selected_agg_labels)
@@ -1953,14 +2014,20 @@ def run_clustering(CONFIG):
             f"training-only sample ({len(X_agg)} rows)."
         )
 
+    agglomerative_training_seconds = time.perf_counter() - agglomerative_training_start
+
     # ========================================================
     # 21. GMM BASELINE
     # ========================================================
+
+    gmm_training_start = time.perf_counter()
+    gmm_candidate_times = []
 
     print("\n" + "=" * 70)
     print("GMM BASELINE")
     print("=" * 70)
 
+    gmm_baseline_start = time.perf_counter()
     gmm_baseline = GaussianMixture(
         n_components=GMM_BASELINE_COMPONENTS,
         covariance_type=GMM_BASELINE_COVARIANCE,
@@ -1971,6 +2038,7 @@ def run_clustering(CONFIG):
     )
 
     gmm_baseline.fit(X_train_processed)
+    gmm_baseline_training_seconds = time.perf_counter() - gmm_baseline_start
 
     gmm_baseline_metric_labels = gmm_baseline.predict(X_metric)
 
@@ -2031,7 +2099,9 @@ def run_clustering(CONFIG):
 
             try:
 
+                candidate_start = time.perf_counter()
                 model.fit(X_train_processed)
+                candidate_seconds = time.perf_counter() - candidate_start
 
                 metric_labels = model.predict(X_metric)
 
@@ -2044,8 +2114,15 @@ def run_clustering(CONFIG):
                     metric_labels
                 )
 
+                gmm_candidate_times.append({
+                    "Components": int(components),
+                    "CovarianceType": str(covariance_type),
+                    "TrainingTimeSeconds": float(candidate_seconds)
+                })
+
                 row = {
                     "Components": components,
+                    "TrainingTimeSeconds": float(candidate_seconds),
                     "CovarianceType": covariance_type,
                     "AIC": float(model.aic(X_metric)),
                     "BIC": float(model.bic(X_metric)),
@@ -2152,6 +2229,8 @@ def run_clustering(CONFIG):
         OUTPUT_DIR / "gmm_eligible_configurations.csv",
         index=False
     )
+
+    gmm_training_seconds = time.perf_counter() - gmm_training_start
 
     # ========================================================
     # 23. AGGLOMERATIVE DENDROGRAM
@@ -2362,7 +2441,9 @@ def run_clustering(CONFIG):
     )
 
     # Fit only on training data.
+    final_kmeans_start = time.perf_counter()
     final_kmeans.fit(X_train_processed)
+    final_kmeans_training_seconds = time.perf_counter() - final_kmeans_start
 
     # Predict all cleaned rows.
     final_labels = final_kmeans.predict(X_processed)
@@ -2499,6 +2580,7 @@ def run_clustering(CONFIG):
 
     final_stability_pairs = []
     labels_by_seed = {}
+    final_stability_fit_start = time.perf_counter()
 
     for seed in RANDOM_SEEDS:
 
@@ -2531,6 +2613,7 @@ def run_clustering(CONFIG):
                 "ARI": ari
             })
 
+    final_kmeans_stability_fit_seconds = time.perf_counter() - final_stability_fit_start
     final_stability_df = pd.DataFrame(final_stability_pairs)
 
     final_stability_df.to_csv(
@@ -2730,6 +2813,128 @@ def run_clustering(CONFIG):
     )
 
     # ========================================================
+    # 30B. SEARCH SPACE, SELECTION CRITERIA, AND TRAINING TIMES
+    # ========================================================
+
+    search_space_and_selection = {
+        "KMeans": {
+            "search_space": {"K_values": list(range(MIN_K, MAX_K + 1))},
+            "selection_criterion": (
+                "K=4 is the predefined final project choice. The tested K "
+                "values are compared using inertia, Silhouette (higher is "
+                "better), Davies-Bouldin (lower is better), cluster-size "
+                "distribution, and stability (MeanARI/MinARI). K=4 is "
+                "retained as the best overall trade-off, not as the winner "
+                "of every individual metric."
+            ),
+            "selected_configuration": {"K": int(FIXED_K)}
+        },
+        "Agglomerative": {
+            "search_space": {
+                "K_values": list(range(AGG_MIN_K, AGG_MAX_K + 1)),
+                "linkage_methods": list(AGG_LINKAGE_METHODS)
+            },
+            "selection_criterion": (
+                "Start from AgglomerativeClustering labels, then apply a "
+                "capacity-constrained centroid reassignment refinement. "
+                "Only candidates with every cluster >= 5% and <= 60% are "
+                "eligible. No threshold relaxation is allowed. Among eligible "
+                "candidates, use equal-weight composite ranking of Silhouette "
+                "(higher is better), Davies-Bouldin (lower is better), and "
+                "cluster-size balance."
+            ),
+            "minimum_cluster_percentage_used": (
+                float(selected_agg_min_percentage)
+                if selected_agg_min_percentage is not None else None
+            ),
+            "minimum_cluster_percentage": 5.0,
+            "maximum_cluster_percentage": 60.0,
+            "refinement": "Capacity-constrained centroid reassignment initialized from hierarchical labels",
+            "selected_configuration": (
+                {"K": int(best_agg_k), "linkage": best_agg_linkage}
+                if best_agg_k is not None else None
+            ),
+            "selection_status": agg_selection_status
+        },
+        "GMM": {
+            "search_space": {
+                "component_values": list(range(GMM_MIN_COMPONENTS, GMM_MAX_COMPONENTS + 1)),
+                "covariance_types": list(GMM_COVARIANCE_TYPES)
+            },
+            "selection_criterion": (
+                "Keep converged models with finite Silhouette, "
+                "Davies-Bouldin and BIC, and cluster sizes within the "
+                "configured minimum/maximum limits. Rank eligible models "
+                "using weighted composite ranks: Silhouette, "
+                "Davies-Bouldin, smallest/largest cluster percentages "
+                "(weight 1 each), and BIC (weight 0.5). Lower composite "
+                "score is better."
+            ),
+            "selected_configuration": (
+                {"components": int(best_gmm_components), "covariance_type": best_gmm_covariance}
+                if best_gmm_components is not None else None
+            )
+        }
+    }
+
+    with open(OUTPUT_DIR / "search_space_and_selection.json", "w", encoding="utf-8") as file:
+        json.dump(search_space_and_selection, file, indent=4, ensure_ascii=False)
+
+    training_times = {
+        "KMeans": {
+            "baseline_training_seconds": float(kmeans_baseline_training_seconds),
+            "baseline_fit_seconds": float(kmeans_baseline_training_seconds),
+            "optimization_candidate_fit_seconds": float(sum(x["TrainingTimeSeconds"] for x in kmeans_candidate_times)),
+            "stability_fit_seconds": float(kmeans_stability_fit_seconds),
+            "final_model_fit_seconds": float(final_kmeans_training_seconds),
+            "final_stability_fit_seconds": float(final_kmeans_stability_fit_seconds),
+            "total_model_fit_seconds": float(kmeans_baseline_training_seconds + sum(x["TrainingTimeSeconds"] for x in kmeans_candidate_times) + kmeans_stability_fit_seconds + final_kmeans_training_seconds + final_kmeans_stability_fit_seconds),
+            "experiment_elapsed_seconds": float(kmeans_analysis_training_seconds + final_kmeans_training_seconds),
+            "candidate_training_times": kmeans_candidate_times
+        },
+        "Agglomerative": {
+            "balance_refinement": "minimum 5%, maximum 60%",
+            "baseline_fit_seconds": float(agglomerative_baseline_training_seconds),
+            "optimization_candidate_fit_seconds": float(sum(x["TrainingTimeSeconds"] for x in agglomerative_candidate_times)),
+            "selected_model_fit_seconds": float(selected_agglomerative_fit_seconds),
+            "total_model_fit_seconds": float(agglomerative_baseline_training_seconds + sum(x["TrainingTimeSeconds"] for x in agglomerative_candidate_times) + selected_agglomerative_fit_seconds),
+            "experiment_elapsed_seconds": float(agglomerative_training_seconds),
+            "candidate_training_times": agglomerative_candidate_times
+        },
+        "GMM": {
+            "baseline_fit_seconds": float(gmm_baseline_training_seconds),
+            "optimization_candidate_fit_seconds": float(sum(x["TrainingTimeSeconds"] for x in gmm_candidate_times)),
+            "total_model_fit_seconds": float(gmm_baseline_training_seconds + sum(x["TrainingTimeSeconds"] for x in gmm_candidate_times)),
+            "experiment_elapsed_seconds": float(gmm_training_seconds),
+            "candidate_training_times": gmm_candidate_times
+        },
+        "timing_note": (
+            "Measured with time.perf_counter() on this execution environment. "
+            "Fit seconds measure estimator fitting only. Experiment elapsed "
+            "seconds include the algorithm search and evaluation work. "
+            "Times are machine- and system-load-dependent."
+        )
+    }
+
+    with open(OUTPUT_DIR / "training_times.json", "w", encoding="utf-8") as file:
+        json.dump(training_times, file, indent=4, ensure_ascii=False)
+
+    training_time_rows = []
+    for algorithm_name, details in training_times.items():
+        if algorithm_name == "timing_note":
+            continue
+        for stage_name, seconds in details.items():
+            if isinstance(seconds, (int, float)):
+                training_time_rows.append({
+                    "Algorithm": algorithm_name,
+                    "Stage": stage_name,
+                    "TrainingTimeSeconds": float(seconds)
+                })
+    pd.DataFrame(training_time_rows).to_csv(
+        OUTPUT_DIR / "training_times.csv", index=False
+    )
+
+    # ========================================================
     # 31. FINAL VALIDATION
     # ========================================================
 
@@ -2763,6 +2968,14 @@ def run_clustering(CONFIG):
     assert not kmeans_optimization_df.empty
     assert not agg_optimization_df.empty
     assert not gmm_optimization_df.empty
+    assert best_agg_k is not None, (
+        "Agglomerative optimization did not produce an eligible configuration."
+    )
+    assert selected_agg_min_percentage is not None
+    assert selected_agg_min_percentage > 0.0
+    assert selected_agg_min_percentage == 5.0
+    assert best_agg_row["SmallestClusterPercentage"] >= 5.0
+    assert best_agg_row["LargestClusterPercentage"] <= 60.0
 
     assert set(kmeans_optimization_df["K"]) == set(
         range(MIN_K, MAX_K + 1)
@@ -2784,6 +2997,9 @@ def run_clustering(CONFIG):
     assert (MODELS_DIR / "pca.joblib").exists()
     assert (MODELS_DIR / "clustering_model_bundle.joblib").exists()
     assert (MODELS_DIR / "feature_schema.json").exists()
+    assert (OUTPUT_DIR / "training_times.json").exists()
+    assert (OUTPUT_DIR / "training_times.csv").exists()
+    assert (OUTPUT_DIR / "search_space_and_selection.json").exists()
 
     if best_gmm_model is not None:
         assert (MODELS_DIR / "selected_gmm.joblib").exists()
@@ -2863,6 +3079,12 @@ def run_clustering(CONFIG):
     print("\nAll K-Means K values were evaluated for analysis.")
     print(f"Final K-Means model uses fixed K = {FIXED_K}.")
 
+    print("\nTraining times (seconds):")
+    print(json.dumps(training_times, indent=2, ensure_ascii=False))
+
+    print("\nSearch space and selection criteria saved in:")
+    print(OUTPUT_DIR / "search_space_and_selection.json")
+
     print("\nModel artifacts saved in:")
     print(MODELS_DIR.resolve())
 
@@ -2879,6 +3101,8 @@ def run_clustering(CONFIG):
         "models_dir": MODELS_DIR,
         "summary_path": summary_path,
         "fixed_k": FIXED_K,
+        "training_times_path": OUTPUT_DIR / "training_times.json",
+        "search_space_path": OUTPUT_DIR / "search_space_and_selection.json",
         "model_bundle_path": (
             MODELS_DIR / "clustering_model_bundle.joblib"
         )
