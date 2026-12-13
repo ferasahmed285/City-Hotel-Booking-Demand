@@ -51,14 +51,13 @@ def test_train_unknown_model_exits_nonzero(
     assert "No classification model named 'Nope'" in capsys.readouterr().err
 
 
-def test_regression_has_no_registered_model(
+def test_unknown_regression_model_exits_nonzero(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = main(["train", "--task", "regression", "--model", "Ridge",
+    code = main(["train", "--task", "regression", "--model", "Nope",
                  "--config", str(_config(tmp_path))])
     assert code == 1
-    assert "(none registered yet)" in capsys.readouterr().err
-
+    assert "No regression model named 'Nope'" in capsys.readouterr().err
 
 def test_unknown_task_exits_nonzero(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
