@@ -31,6 +31,7 @@ CATEGORICAL_FEATURES = (
     "DistributionChannel",
     "DepositType",
     "CustomerType",
+    "Agent", # Agent added after ablation: val MAE 8.78 -> 7.13 (results/regression_ablation.csv)
 )
 
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
@@ -44,5 +45,4 @@ EXCLUDED_FEATURES = {
     "BookingChanges": "Counts changes made after creation; it's always 0 at the prediction point",
     "DaysInWaitingList": "Grows after the request is made, so it isn't final at creation",
     "Company": "Over 94% missing, too little data",
-    "Agent": "10% missing, 223 IDs with many rare ones; excluded from baseline, tested later as an experiment",
 }
