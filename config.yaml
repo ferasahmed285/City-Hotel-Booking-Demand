@@ -44,6 +44,7 @@ paths:
   figures: outputs/figures
   models: artifacts/models
   preprocessing: artifacts/preprocessing
+  output_dir: outputs/clustering   # base dir for clustering run folders (Member 4)
   analysis: outputs/analysis
 
 # Hyperparameter tuning defaults (Member 5).

@@ -22,6 +22,7 @@ def _config(tmp_path: Path) -> dict:
             "artifacts": str(tmp_path / "artifacts"),
             "outputs": str(tmp_path / "outputs"),
             "metrics": str(tmp_path / "outputs" / "metrics"),
+            "output_dir": str(tmp_path / "outputs" / "clustering"),
         },
     }
 

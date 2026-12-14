@@ -391,10 +391,30 @@ def run_cluster(config: dict[str, Any], *, algorithm: str) -> int:
         )
 
     try:
-        from src.clustering.clustering import main as clustering_main
+        from src.clustering.clustering import run_clustering
     except Exception as exc:  # pragma: no cover - import-time failure surface
-        return _err(f"Clustering module unavailable: {exc}")
+        return _err(
+            f"Clustering module unavailable: {exc}. "
+            "The clustering pipeline needs matplotlib and scipy; "
+            "run: python -m pip install -r requirements.txt"
+        )
 
-    print(f"Running clustering ({algo}); this fits on the shared split's data.")
-    clustering_main()
+    if "output_dir" not in config.get("paths", {}):
+        return _err(
+            "config paths.output_dir is not set; the clustering pipeline "
+            "writes its run folders there. Add it to config.yaml, e.g. "
+            "paths.output_dir: outputs/clustering."
+        )
+
+    print(
+        f"Running the clustering comparison (KMeans, Agglomerative, GMM); "
+        f"'{algo}' is the selection focus. This fits on the shared split's data."
+    )
+    result = run_clustering(config)
+    print("\nClustering run completed.")
+    print(f"Output directory: {result['output_dir']}")
+    print(f"Models directory: {result['models_dir']}")
+    print(f"Manifest:         {result['summary_path']}")
+    print(f"Fixed K:          {result['fixed_k']}")
     return 0
+

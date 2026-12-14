@@ -207,16 +207,29 @@ def page_clustering_analysis(ctx: AppContext) -> str:
             "No clustering manifest found. Run: python main.py cluster --algorithm all"
         )
     lines = ["Clustering Analysis (from summary.json manifest)"]
-    for key in ("generated_at", "selected_k", "run_dir", "algorithm"):
+
+    for key in ("generated_at", "selected_algorithm", "selected_k", "n_rows_used"):
         if key in manifest:
             lines.append(f"  {key}: {manifest[key]}")
-    files = manifest.get("files") or manifest.get("artifacts")
-    if isinstance(files, dict):
-        lines.append("  files:")
-        lines.extend(f"    {k}: {v}" for k, v in files.items())
-    elif isinstance(files, list):
-        lines.append("  files:")
-        lines.extend(f"    {f}" for f in files)
+
+    agg = manifest.get("selected_agglomerative")
+    if isinstance(agg, dict):
+        lines.append(
+            f"  agglomerative: k={agg.get('k')}, linkage={agg.get('linkage')}"
+        )
+
+    compared = manifest.get("algorithms_compared")
+    if isinstance(compared, list):
+        lines.append(f"  algorithms compared: {', '.join(map(str, compared))}")
+
+    if "selection_reason" in manifest:
+        lines.append(f"  selection reason: {manifest['selection_reason']}")
+
+    for section in ("figures", "profiles", "models"):
+        block = manifest.get(section)
+        if isinstance(block, dict) and block:
+            lines.append(f"  {section}:")
+            lines.extend(f"    {k}: {v}" for k, v in block.items())
     return "\n".join(lines)
 
 
