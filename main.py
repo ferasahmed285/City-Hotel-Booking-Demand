@@ -62,7 +62,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Tune a model on train/validation only and save the best estimator.",
     )
     tune.add_argument("--task", required=True, help="classification or regression.")
-    tune.add_argument("--model", required=True, help="Registered model name.")
+    tune.add_argument(
+        "--model",
+        required=True,
+        help="Registered model name; use 'all' for the full M2 classification search.",
+    )
     tune.add_argument("--config", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
     evaluate = commands.add_parser(
