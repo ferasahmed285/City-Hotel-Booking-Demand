@@ -1,8 +1,8 @@
+
 """CSE382 City Hotel Booking Demand command-line entry point.
 
 The CLI parses arguments and dispatches to the implementation modules under
-``src/``. ``analyze`` is the milestone 1 command; training, tuning, evaluation,
-clustering, and prediction are added in milestone 2.
+``src/``.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import yaml
 
 from src.analysis.summary import analyze_dataset, format_dataset_summary
 from src.data.load import SchemaError
+from src.clustering.clustering import run_clustering
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -25,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="main.py",
         description="City Hotel booking-demand machine learning project.",
     )
+
     parser.add_argument(
         "--config",
         default="config.yaml",
@@ -36,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         metavar="command",
     )
+
+    # --------------------------------------------------------
+    # ANALYZE COMMAND
+    # --------------------------------------------------------
+
     analyze = commands.add_parser(
         "analyze",
         help="Validate H2 and write the dataset summary.",
@@ -45,11 +52,32 @@ def build_parser() -> argparse.ArgumentParser:
             "summary used by the CLI and the application."
         ),
     )
+
     analyze.add_argument(
         "--config",
         default=argparse.SUPPRESS,
         help="Path to the project configuration file (overrides --config).",
     )
+
+    # --------------------------------------------------------
+    # CLUSTER COMMAND
+    # --------------------------------------------------------
+
+    cluster = commands.add_parser(
+        "cluster",
+        help="Run clustering analysis and save model artifacts.",
+        description=(
+            "Run K-Means, Agglomerative Clustering, and Gaussian "
+            "Mixture Model analysis using the project configuration."
+        ),
+    )
+
+    cluster.add_argument(
+        "--config",
+        default=argparse.SUPPRESS,
+        help="Path to the project configuration file (overrides --config).",
+    )
+
     return parser
 
 
@@ -57,11 +85,21 @@ def load_config(path: str | Path) -> dict[str, Any]:
     """Load and validate the YAML configuration mapping."""
 
     config_path = Path(path)
+
     if not config_path.exists():
-        raise FileNotFoundError(f"Configuration file not found: {config_path}")
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        raise FileNotFoundError(
+            f"Configuration file not found: {config_path}"
+        )
+
+    config = yaml.safe_load(
+        config_path.read_text(encoding="utf-8")
+    )
+
     if not isinstance(config, dict):
-        raise ValueError(f"Configuration must be a YAML mapping: {config_path}")
+        raise ValueError(
+            f"Configuration must be a YAML mapping: {config_path}"
+        )
+
     return config
 
 
@@ -72,17 +110,44 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        # Load configuration once and pass it to the selected command.
         config = load_config(args.config)
+
+        # ----------------------------------------------------
+        # ANALYZE
+        # ----------------------------------------------------
+
         if args.command == "analyze":
             summary, output_path = analyze_dataset(config)
+
             print(format_dataset_summary(summary, output_path))
+
             return 0
+
+        # ----------------------------------------------------
+        # CLUSTER
+        # ----------------------------------------------------
+
+        if args.command == "cluster":
+            result = run_clustering(config)
+
+            print("\nClustering run completed.")
+            print("Output directory:", result["output_dir"])
+            print("Models directory:", result["models_dir"])
+            print("Manifest:", result["summary_path"])
+            print("Model bundle:", result["model_bundle_path"])
+            print("Fixed K:", result["fixed_k"])
+
+            return 0
+
     except FileNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+
     except SchemaError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+
     except (KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

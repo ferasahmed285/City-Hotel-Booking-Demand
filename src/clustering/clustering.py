@@ -48,6 +48,7 @@ from sklearn.metrics import (
 
 from src.data.load import load_h2
 from src.data.split import load_split
+from src.evaluation.logger import log_experiment
 
 warnings.filterwarnings("ignore")
 
@@ -2444,6 +2445,117 @@ def run_clustering(CONFIG):
     final_kmeans_start = time.perf_counter()
     final_kmeans.fit(X_train_processed)
     final_kmeans_training_seconds = time.perf_counter() - final_kmeans_start
+
+    # ========================================================
+    # LOG CLUSTERING EXPERIMENTS
+    # ========================================================
+
+    experiment_log_path = Path("outputs") / "experiments.csv"
+
+    def prepare_log_metrics(row, extra_fields=None):
+        fields = [
+            "Silhouette",
+            "DaviesBouldin",
+            "SmallestClusterPercentage",
+            "LargestClusterPercentage",
+            "NumberOfClusters"
+        ]
+
+        if extra_fields:
+            fields.extend(extra_fields)
+
+        metrics = {}
+
+        for field in fields:
+            if field not in row.index:
+                continue
+
+            value = row[field]
+
+            if pd.isna(value):
+                metrics[field] = None
+            elif isinstance(value, (np.integer,)):
+                metrics[field] = int(value)
+            elif isinstance(value, (np.floating,)):
+                metrics[field] = float(value)
+            elif isinstance(value, (np.bool_,)):
+                metrics[field] = bool(value)
+            else:
+                metrics[field] = value
+
+        return metrics
+
+    # KMeans - Baseline
+    log_experiment(
+        task="clustering",
+        model="KMeans",
+        stage="baseline",
+        metrics=prepare_log_metrics(baseline_kmeans_row),
+        time_seconds=kmeans_baseline_training_seconds,
+        filepath=experiment_log_path
+    )
+
+    # KMeans - Optimized
+    log_experiment(
+        task="clustering",
+        model="KMeans",
+        stage="tuned",
+        metrics=prepare_log_metrics(best_k_row, ["K", "MeanARI", "MinARI"]),
+        time_seconds=final_kmeans_training_seconds,
+        filepath=experiment_log_path
+    )
+
+    # Agglomerative - Baseline
+    log_experiment(
+        task="clustering",
+        model="Agglomerative",
+        stage="baseline",
+        metrics=prepare_log_metrics(agg_baseline_row),
+        time_seconds=agglomerative_baseline_training_seconds,
+        filepath=experiment_log_path
+    )
+
+    # Agglomerative - Optimized
+    if best_agg_row is not None:
+        log_experiment(
+            task="clustering",
+            model="Agglomerative",
+            stage="tuned",
+            metrics=prepare_log_metrics(best_agg_row, ["K"]),
+            time_seconds=selected_agglomerative_fit_seconds,
+            filepath=experiment_log_path
+        )
+
+    # GMM - Baseline
+    log_experiment(
+        task="clustering",
+        model="GMM",
+        stage="baseline",
+        metrics=prepare_log_metrics(
+            gmm_baseline_row,
+            ["Components", "AIC", "BIC"]
+        ),
+        time_seconds=gmm_baseline_training_seconds,
+        filepath=experiment_log_path
+    )
+
+    # GMM - Optimized
+    if best_gmm_row is not None:
+        log_experiment(
+            task="clustering",
+            model="GMM",
+            stage="tuned",
+            metrics=prepare_log_metrics(
+                best_gmm_row,
+                ["Components", "AIC", "BIC"]
+            ),
+            time_seconds=float(best_gmm_row["TrainingTimeSeconds"]),
+            filepath=experiment_log_path
+        )
+
+    print("\nClustering experiments logged successfully.")
+    print("Experiment log:", experiment_log_path)
+
 
     # Predict all cleaned rows.
     final_labels = final_kmeans.predict(X_processed)
