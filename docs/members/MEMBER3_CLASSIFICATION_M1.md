@@ -78,9 +78,9 @@ python -m src.classification.baseline
 ```
 
 The command saves `outputs/classification/m1_validation_metrics.csv` and
-`outputs/classification/m1_eda_and_matrices.json`. Model comparison and
-hyperparameter tuning remain M2 work; the final test set must be evaluated
-once after model selection.
+`outputs/classification/m1_eda_and_matrices.json`. The M2 tuned comparison,
+model selection, one-time test evaluation, and inference artifact are reported
+in [`MEMBER3_CLASSIFICATION_M2.md`](MEMBER3_CLASSIFICATION_M2.md).
 
 ## Results
 

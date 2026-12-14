@@ -96,8 +96,35 @@ def run_tune(config: dict[str, Any], *, task: str, model: str) -> int:
 
     try:
         task_name = normalize_task(task)
+    except ValueError as exc:
+        return _err(str(exc))
+
+    if task_name == "classification":
+        output_root = _resolve(config.get("paths", {}).get("outputs", "outputs"))
+        metrics_root = _resolve(
+            config.get("paths", {}).get("metrics", "outputs/metrics")
+        )
+        final_test = (
+            output_root / "classification" / "m2_final_test_metrics.csv"
+        )
+        app_test = metrics_root / "classification_test_metrics.csv"
+        if final_test.exists() or app_test.exists():
+            return _err(
+                "Classification test metrics already exist; tuning is locked "
+                "to protect the final test set."
+            )
+        if model.strip().lower() == "all":
+            try:
+                from src.classification.experiment import run_tuning
+
+                run_tuning()
+            except (FileExistsError, FileNotFoundError, ValueError) as exc:
+                return _err(str(exc))
+            return 0
+
+    try:
         pipeline = build_model(task_name, model)
-    except (ModelNotRegisteredError, ValueError) as exc:
+    except ModelNotRegisteredError as exc:
         return _err(str(exc))
 
     from src.tuning.search import tune
@@ -182,6 +209,44 @@ def run_evaluate(config: dict[str, Any], *, task: str, model: str) -> int:
         task_name = normalize_task(task)
     except ValueError as exc:
         return _err(str(exc))
+
+    if task_name == "classification":
+        output_root = _resolve(config.get("paths", {}).get("outputs", "outputs"))
+        metrics_root = _resolve(
+            config.get("paths", {}).get("metrics", "outputs/metrics")
+        )
+        final_path = output_root / "classification" / "m2_final_test_metrics.csv"
+        if final_path.exists():
+            saved = pd.read_csv(final_path)
+            if model.strip().lower() != "all":
+                saved = saved.loc[
+                    saved["model"].astype(str).str.casefold()
+                    == model.strip().casefold()
+                ]
+            if saved.empty:
+                return _err(
+                    f"No saved final classification results match {model!r}."
+                )
+            print("Reusing saved final classification metrics; test rows were not read.")
+            print(saved.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
+            return 0
+
+        app_metrics = metrics_root / "classification_test_metrics.csv"
+        if app_metrics.exists():
+            saved = pd.read_csv(app_metrics)
+            if model.strip().lower() != "all":
+                stems = {
+                    artifact_name(task_name, model),
+                    artifact_name(task_name, model, tuned=True),
+                }
+                saved = saved.loc[saved["artifact"].isin(stems)]
+            if saved.empty:
+                return _err(
+                    f"No saved classification metrics match {model!r}."
+                )
+            print("Reusing saved classification metrics; test rows were not read.")
+            print(saved.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
+            return 0
 
     from src.evaluation.metrics import classification_metrics, regression_metrics
 
@@ -290,7 +355,7 @@ def run_predict(
 
 
 def _pick_predict_artifact(task: str, model: str | None, models_dir: Path) -> str | None:
-    """Choose which artifact to predict with (prefer tuned, then given model)."""
+    """Choose an explicitly requested or task-owner-selected artifact."""
 
     if not models_dir.exists():
         return None
@@ -304,7 +369,13 @@ def _pick_predict_artifact(task: str, model: str | None, models_dir: Path) -> st
             if stem in present:
                 return stem
         return None
-    # No model given: prefer a tuned artifact, else the first available.
+    for stem in present:
+        try:
+            if load_sidecar(models_dir / f"{stem}.joblib").get("selected"):
+                return stem
+        except FileNotFoundError:
+            continue
+    # If no task owner marked a selection, prefer a tuned artifact.
     tuned = [s for s in present if s.endswith("_tuned")]
     return (tuned or present)[0]
 

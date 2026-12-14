@@ -53,7 +53,18 @@ tuning:
   classification_scoring: f1
   regression_scoring: neg_root_mean_squared_error
   n_jobs: 1
-
+  search_spaces:
+    regression:
+      Ridge:
+        regressor__alpha: [0.001, 0.01, 0.1, 1]
+      Random Forest:
+        regressor__n_estimators: [100, 200]
+        regressor__max_depth: [10, 20, null]
+        regressor__min_samples_leaf: [1, 5]
+      Gradient Boosting:
+        regressor__learning_rate: [0.1, 0.2, 0.3]
+        regressor__max_iter: [300, 600, 1000]
+        regressor__max_depth: [null, 8]
 # ===========================================================================
 # Clustering task settings (Member 4) — read by src/clustering/clustering.py.
 # Move to a clustering-scoped config; see note above.
