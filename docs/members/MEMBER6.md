@@ -79,20 +79,21 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | Member 6 report section | Done | `docs/report/sections/member6.tex` — infrastructure, reproducibility, data/split, and infrastructure leakage controls |
 | Merge + hygiene restore | Done (3 Nov) | `origin/main` merged into `feras`; restored shared `config.yaml` identity and `.gitignore`; un-tracked ~84 force-added clustering outputs + duplicate `H2.csv`; moved stray root notebook into `notebook/`. 32 tests pass. See `docs/reviews/`. |
 | Clustering-page contract | Done | `docs/contracts/clustering-page.md` defines the manifest Member 4 writes and the read-only page Member 6 renders |
-| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Done (3 Nov) | `src/app/commands.py` dispatches to the task modules and `src/inference/loader.py`; `cluster` runs Member 4's pipeline; regression exits non-zero (no model owner yet). Added to `main.py`. |
-| M2 app shell + pages | Done (3 Nov) | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. `python main.py app`. |
+| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Done | `src/app/commands.py` dispatches to the task modules and `src/inference/loader.py`; `cluster` runs Member 4's `run_clustering(config)`. Regression is now wired (Member 2's 4 ADR models); classification + regression both run train→evaluate→predict end to end. Added to `main.py`. |
+| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. `python main.py app`. |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
 | Working tree | Clean; `feras` synced with `origin/feras` | `origin/main` merged into `feras` on 3 Nov (brings in Members 1/3/4/5 work), followed by the hygiene restore; about to merge back to `main` so the team has the clean state |
 | Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; teammate commits keep their own authorship; issue #2 records the collaborator re-sync notice |
-| Teammate code merged | Input | On `feras`/`main`: Member 1 preprocessing + PCA/LDA + inference loader; Member 3 classification; Member 4 clustering (needs config/split fixes); Member 5 metrics/tuning + leakage audit start. Outstanding fixes tracked in `docs/reviews/M1-fix-checklist.md`. |
+| Teammate code merged | Input | On `feras`/`main`: Member 1 preprocessing + PCA/LDA + inference loader; Member 2 regression (`src/regression/`, 4 ADR models, registered in the app); Member 3 classification M2 (tuned four-model experiment, test comparison, saved artifact); Member 4 clustering (uses shared split + `summary.json` manifest; config separation still open); Member 5 metrics/tuning + leakage audit start. Remaining fixes tracked in `docs/reviews/M1-fix-checklist.md`. |
 
-> **Next action:** integrate each task owner's page content into the app shell
-> as it lands, add a regression model to the registry once a task owner provides
-> one, and build the submission archive + clean-extraction smoke test (5 Nov).
-> The M2 CLI (`train`/`tune`/`evaluate`/`predict`/`cluster`), real-time
-> `predict`, and the application shell are done. Review Member 1's work per the
-> review ring.
+> **Next action:** integrate each task owner's richer page content into the app
+> shell as it lands, review Member 1's pull request when it opens, assemble the
+> final report once the remaining sections arrive, and build the submission
+> archive + clean-extraction smoke test (5 Nov). The M2 CLI
+> (`train`/`tune`/`evaluate`/`predict`/`cluster`), real-time `predict`, and the
+> application shell are done; classification (Member 3) and regression
+> (Member 2) both run end to end through the CLI.
 >
 > **Bonus marks (confirmed):** 2 for a CLI/GUI/Web interface, 1 for real-time
 > prediction. The CLI satisfies the interface mark; `predict` loading a saved

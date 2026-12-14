@@ -10,7 +10,7 @@ docs/report/
 │   ├── overview.tex        # shared intro (Member 6)
 │   ├── member1.tex         # Data, preprocessing, PCA/LDA   (placeholder)
 │   ├── member2.tex         # Regression (ADR)               (authored)
-│   ├── member3.tex         # Classification (IsCanceled)    (placeholder)
+│   ├── member3.tex         # Classification (IsCanceled)    (authored)
 │   ├── member4.tex         # Clustering                     (placeholder)
 │   ├── member5.tex         # Evaluation/tuning/leakage audit(placeholder)
 │   ├── member6.tex         # Infrastructure/reproducibility (authored)

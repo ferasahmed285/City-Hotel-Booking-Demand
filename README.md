@@ -110,8 +110,9 @@ is the single command that reads the held-out test rows.
 ```powershell
 # Train a registered model on the train split and save the artifact + sidecar
 python main.py train --task classification --model "Random Forest"
+python main.py train --task regression --model Ridge
 
-# List the registered models shown in the error if the name is wrong
+# An unknown model name exits non-zero and lists the registered models
 python main.py train --task classification --model KNN
 
 # Tune on train/validation only (needs a search space under config `tuning`)
@@ -119,14 +120,16 @@ python main.py tune --task classification --model "Random Forest"
 
 # Evaluate saved models on the held-out test set (only this reads test rows)
 python main.py evaluate --task classification --model all
+python main.py evaluate --task regression --model all
 
 # Clustering (Member 4's pipeline; writes a run folder + summary.json manifest)
 python main.py cluster --algorithm all
 ```
 
 Registered classification models: `KNN`, `Random Forest`, `Linear SVM`
-(Member 3). Regression (`ADR`) has no model owner yet, so a regression request
-exits non-zero and lists the available models.
+(Member 3). Registered regression models: `Linear Regression`, `Ridge`,
+`Random Forest`, `Gradient Boosting` (Member 2). An unknown task/model
+combination exits non-zero and lists the available models.
 
 ### Real-time prediction
 
@@ -137,6 +140,7 @@ omit are defaulted to missing and the pipeline's imputers fill them.
 ```powershell
 # From a JSON file (one record or a list of records)
 python main.py predict --task classification --input examples/booking_example.json
+python main.py predict --task regression --input examples/adr_example.json
 
 # Inline fields; a note lists any features defaulted to missing
 python main.py predict --task classification --set LeadTime=30 --set Adults=2 --set Country=PRT
@@ -225,11 +229,13 @@ saved outputs).
 │   ├── features/        # PCA/LDA dimensionality reduction (Member 1)
 │   ├── inference/       # Unified artifact loader for inference (Member 1)
 │   ├── classification/  # IsCanceled models and baseline (Member 3)
+│   ├── regression/      # ADR models, cleaning, experiments (Member 2)
 │   ├── clustering/      # Clustering analysis (Member 4)
 │   ├── tuning/          # CV and hyperparameter search (Member 5)
 │   └── evaluation/      # Metrics and logging (Member 5)
-├── artifacts/        # Generated; ignored by Git
-├── outputs/          # Generated; ignored by Git
+├── results/          # Small shared experiment logs (regression)
+├── artifacts/        # Generated; ignored by Git (except .gitkeep)
+├── outputs/          # Generated; ignored by Git (except curated clustering results)
 └── tests/
 ```
 
@@ -348,39 +354,47 @@ the deterministic shared split (55,531 / 11,899 / 11,900, seed 42), pinned
 dependencies, `config.yaml`, the `analyze` CLI, the dataset summary, and the
 infrastructure test suite are complete and on `main`.
 
-**Milestone 2 work merged (as of 3 November 2026):** the team's task code is now
-integrated on `main`:
+**Milestone 2 work merged (current):** the team's task code is integrated on
+`main`:
 
 - Member 1 — preprocessing pipeline, PCA/LDA (`src/features/dimensionality.py`),
   and the unified inference loader (`src/inference/loader.py`).
-- Member 3 — classification baseline and models (`src/classification/`), using
-  the shared loader and split. The `member3/classification-m2` branch adds the
+- Member 2 — regression (`src/regression/`): booking-time ADR models (Linear
+  Regression, Ridge, Random Forest, Gradient Boosting), row-cleaning rules,
+  tuning search spaces, and logged baseline-vs-tuned experiments. Registered in
+  the app model registry.
+- Member 3 — classification (`src/classification/`): baseline plus the
   four-model tuned experiment, validation selection, one-time test comparison,
-  saved inference artifact, and Member 3 M2 report.
-- Member 4 — clustering analysis (`src/clustering/clustering.py`); still needs
-  the config/split fixes tracked in `docs/reviews/M1-fix-checklist.md`.
+  saved inference artifact, and the Member 3 M2 report.
+- Member 4 — clustering (`src/clustering/clustering.py`): KMeans (fixed K=4),
+  Agglomerative, and GMM over the shared split, fitted on training rows only,
+  writing a per-run folder and a `summary.json` manifest. The pipeline needs
+  `matplotlib` and `scipy` (now pinned).
 - Member 5 — evaluation metrics and logging (`src/evaluation/`) and
   cross-validation/tuning (`src/tuning/`); `docs/leakage_audit.md` started.
 
-`python -m pytest` reports **51 passing tests**. On 3 November the shared
-`config.yaml` and `.gitignore` were restored after a task PR had overwritten
-them, and force-committed clustering outputs plus a duplicate `H2.csv` were
-removed from version control (they regenerate locally). The dataset still lives
-only at `data/H2.csv`.
+`python -m pytest` reports **51 passing tests**. Generated `artifacts/` and
+`outputs/` are git-ignored recursively; the only shared results committed on
+purpose are the curated clustering final results
+(`outputs/clustering_results/final_clustering/`) and the small regression
+experiment logs under `results/`. The dataset still lives only at
+`data/H2.csv`.
 
 **Milestone 2 interface and quality (Member 6):** the `train`, `tune`,
 `evaluate`, `predict`, and `cluster` CLI commands dispatch to the task modules
 and the shared inference loader; `predict` performs real-time inference from a
 saved artifact without retraining. The application shell (`python main.py app`)
-renders the eight required surfaces from saved outputs and artifacts. New tests
-cover the leakage controls, the artifact round-trip, the M2 CLI dispatch and
-exit codes, and the app smoke path. Regression (`ADR`) has no model owner yet,
-so its CLI path exits non-zero and lists the available models.
+renders the eight required surfaces from saved outputs and artifacts. Both
+tasks run end to end: a classification model (e.g. KNN, test accuracy ~0.79,
+F1 ~0.74) and a regression model (e.g. Ridge, test RMSE ~22.5, R² ~0.66) can be
+trained, evaluated on the held-out test rows, and used for prediction through
+the CLI. Tests cover the leakage controls, the artifact round-trip, the M2 CLI
+dispatch and exit codes, and the app smoke path.
 
-**Still to do (Member 6, M2):** integrate each task owner's page content into
-the app shell as it lands, add a regression model once a task owner provides
-one, and build the submission archive plus clean-extraction smoke test
-(scheduled 5 November).
+**Still to do (Member 6, M2):** integrate each task owner's richer page content
+into the app shell, review Member 1's pull request when it opens, assemble the
+final report once the remaining sections arrive, and build the submission
+archive plus clean-extraction smoke test (scheduled 5 November).
 
 The team was notified in
 [issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).

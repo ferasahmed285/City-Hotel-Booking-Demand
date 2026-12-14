@@ -34,6 +34,19 @@ and review notes in this repository.
 > per-run folder under `outputs/clustering/` with a `summary.json` manifest and
 > are git-ignored; no clustering outputs are tracked. Only the config-separation
 > item remains.
+>
+> Update (after PR #13 — "Update clustering algorithms and optimization"):
+> PR #13 renamed the entry point `main()` → `run_clustering(CONFIG)`, added a
+> `paths.output_dir` dependency not present in the shared `config.yaml`, imports
+> `matplotlib`/`scipy` (not pinned in `requirements.txt`), and force-committed a
+> raw run dump (~89k lines, incl. a 79,164-row assignments CSV) via a
+> `.gitignore` override. Member 6 repaired the integration: fixed the CLI
+> dispatch (`src/app/commands.py`), added `paths.output_dir: outputs/clustering`,
+> pinned `matplotlib`/`scipy`, made `.gitignore` recurse (`outputs/**`) while
+> keeping the curated `final_clustering/` shared, and untracked the raw root
+> dump (kept on disk). Verified: a full run (KMeans K=4, Agglomerative K=7 ward,
+> GMM 9 spherical) fits on training rows only and writes
+> `outputs/clustering/summary.json`. The config-separation item still remains.
 
 - [x] Remove the root `H2.csv` duplicate and the stray generated artifacts from tracking. (done by Member 6: `git rm --cached outputs/clustering_results`; now git-ignored)
 - [x] `git rm --cached` the force-added clustering outputs; keep generated files on disk only. (done by Member 6)
@@ -46,13 +59,13 @@ and review notes in this repository.
 
 ## Member 2 — Regression (shared-split reconciliation)
 
-- [ ] Re-point the regression pipeline at `src.data.load.load_h2` + `src.data.split.load_split`; remove the `wget` download and the standalone `train_test_split`.
-- [ ] Move row filtering to after the split; derive distribution-based trims from training rows only, and reconsider whether cleaning rules 3–4 should survive. (decision note)
-- [ ] Recompute and re-report the baseline metrics on the shared split (current MAE €17.15 / RMSE €24.29 / R² 0.6185 will change).
+- [x] Re-point the regression pipeline at the shared loader/split. Member 2's experiments and ablation runners use `src.app.dataio.load_data_and_split` + `get_train_validation_xy` (which call `load_h2`/`load_split`); no `wget`, no standalone `train_test_split`. (verified via PR #14)
+- [x] Move row filtering to after the split; derive distribution-based trims from training rows only. (`src/regression/cleaning.py`; regression trains on 55,394 of the 55,531 shared-split training rows, i.e. cleaning applied post-split)
+- [x] Recompute and re-report the baseline metrics on the shared split. Member 2 logged baseline-vs-tuned experiments to `results/`; the Member 2 report section reflects the shared-split numbers (e.g. Ridge test RMSE ~22.5, R² ~0.66).
 
 ## Member 3 — Classification (accepted; tidy-up only)
 
-- [ ] Delete `src/classification/.gitkeep` now that real module files exist. (AGENT.md §5; non-blocking)
+- [x] Delete `src/classification/.gitkeep` now that real module files exist. (removed in the Member 3 M2 PR #15)
 
 ## Member 6 — Infrastructure / quality
 
@@ -64,5 +77,5 @@ and review notes in this repository.
 
 ## Cross-cutting / process
 
-- [ ] Use the shared-split contract as the PR acceptance gate for remaining task PRs (classification PR #3 is the template; regression and clustering are the counter-examples).
+- [x] Use the shared-split contract as the PR acceptance gate for task PRs. Classification (PR #15) and regression (PR #14) now both consume the shared split via `src.app.dataio`; clustering uses `load_split` directly. The earlier regression/clustering counter-examples are resolved.
 - [ ] Clean already-merged files from `main` (remove committed artifacts, restore `config.yaml`) only with the authoring member and owner approval, via revert commits — not a unilateral history rewrite.
