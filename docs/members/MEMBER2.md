@@ -1,6 +1,6 @@
 # MEMBER2.md — Member 2 Operating Guide
 
-**Member:** Ahmed Ayman · GitHub [`asuexams`](https://github.com/asuexams)
+**Member:** Ahmed Ayman · GitHub [`AhmedAymanID300`](https://github.com/asuexams)
 **Role:** Regression (ADR) — Task A
 **Load:** 16 h M1, 31 h M2 (plus ~4 h teach-back before the discussion)
 **Branch:** _to be recorded_ · **Reviewer:** Member 1 · **You review:** Member 3

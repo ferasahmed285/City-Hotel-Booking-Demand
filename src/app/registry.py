@@ -4,10 +4,6 @@ Member 6 owns the dispatch table, not the models. Each entry points at a
 callable supplied by a task owner that returns an *unfitted* scikit-learn
 estimator or pipeline. The feature contract for each task also comes from the
 task owners (classification: Member 3's ``features`` module).
-
-Regression (target ``ADR``) has no task owner yet, so its model table is empty.
-Requesting a regression model raises a clear error that lists what is
-available, rather than inventing a model Member 6 does not own.
 """
 
 from __future__ import annotations
@@ -23,6 +19,13 @@ from src.classification.features import (
     NUMERIC_FEATURES as CLF_NUMERIC,
     TARGET as CLF_TARGET,
 )
+from src.regression.features import (
+    CATEGORICAL_FEATURES as REG_CATEGORICAL,
+    FEATURES as REG_FEATURES,
+    NUMERIC_FEATURES as REG_NUMERIC,
+    TARGET as REG_TARGET,
+)
+from src.regression.models import get_regression_models
 
 TASKS: tuple[str, ...] = ("classification", "regression")
 
@@ -42,11 +45,17 @@ def _classification_model_factories() -> dict[str, Callable[[], BaseEstimator]]:
     return {name: (lambda n=name: get_classification_models()[n]) for name in names}
 
 
+def _regression_model_factories() -> dict[str, Callable[[], BaseEstimator]]:
+    """Return name -> factory for Member 2's regression pipelines."""
+
+    names = tuple(get_regression_models().keys())
+    return {name: (lambda n=name: get_regression_models()[n]) for name in names}
+
+
 # task -> {model_name: factory returning an unfitted estimator/pipeline}
 _MODEL_FACTORIES: dict[str, dict[str, Callable[[], BaseEstimator]]] = {
     "classification": _classification_model_factories(),
-    # No regression model owner yet. A task owner adds factories here.
-    "regression": {},
+    "regression": _regression_model_factories(),
 }
 
 # task -> (numeric_features, categorical_features, all_features, target)
@@ -58,10 +67,10 @@ _FEATURE_CONTRACT: dict[str, dict[str, object]] = {
         "target": CLF_TARGET,
     },
     "regression": {
-        "numeric": (),
-        "categorical": (),
-        "features": (),
-        "target": "ADR",
+        "numeric": tuple(REG_NUMERIC),
+        "categorical": tuple(REG_CATEGORICAL),
+        "features": tuple(REG_FEATURES),
+        "target": REG_TARGET,
     },
 }
 
