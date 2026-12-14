@@ -284,6 +284,63 @@ is read from `git rev-parse HEAD` on the submitted branch rather than embedded
 here. Trained models and fitted pipelines are excluded from the submission
 archive; they are generated locally and kept for the live discussion.
 
+## Classification M2 experiments and inference
+
+Tune the four classification pipelines with stratified three-fold CV on the
+training partition, compare baseline and tuned models on validation, and save
+the provisional selection by validation F1:
+
+```powershell
+python main.py tune --task classification --model all
+```
+
+After model selection is final, run the test-set comparison once:
+
+```powershell
+python -m src.classification.experiment evaluate-test
+```
+
+These commands also publish the selected model and comparison files in the
+shared application locations. The app can then load the selected classifier,
+show the tuning/test comparisons, and predict without retraining:
+
+```powershell
+python main.py app
+python main.py predict --task classification --input docs\examples\classification_booking_input.json
+```
+
+After the final test metrics exist, classification tuning is locked and
+`python main.py evaluate --task classification --model all` reuses the saved
+comparison instead of reading the test rows again.
+
+The tuning command writes validation/CV tables and search spaces under
+`outputs/classification/`, and saves fitted pipelines under
+`artifacts/classification/`. The final-test command refuses to overwrite an
+existing test-results file. To predict a booking after tuning, provide a JSON
+object containing every field in `src/classification/features.py`:
+
+```powershell
+python -m src.classification.predict --input docs\examples\classification_booking_input.json
+```
+
+For interactive terminal entry, omit `--input`:
+
+```powershell
+python -m src.classification.predict
+```
+
+The prediction module loads the saved selected pipeline; it does not retrain.
+The JSON under `docs/examples/` is a synthetic input example, not an observed
+booking or a source of reported model results.
+KNN's CV search uses a stratified 10,000-row training sample. RBF SVM uses a
+stratified 4,000-row training sample for CV and refitting because kernel SVM
+training scales quadratically. Random Forest and Linear SVM use the full
+training partition for CV and refitting. No test rows are used for tuning or
+model selection.
+
+The complete method and measured M2 comparison are documented in
+[`docs/members/MEMBER3_CLASSIFICATION_M2.md`](docs/members/MEMBER3_CLASSIFICATION_M2.md).
+
 ## Status
 
 **Milestone 1 infrastructure (Member 6):** H2 loader with schema validation,
@@ -297,7 +354,9 @@ integrated on `main`:
 - Member 1 — preprocessing pipeline, PCA/LDA (`src/features/dimensionality.py`),
   and the unified inference loader (`src/inference/loader.py`).
 - Member 3 — classification baseline and models (`src/classification/`), using
-  the shared loader and split.
+  the shared loader and split. The `member3/classification-m2` branch adds the
+  four-model tuned experiment, validation selection, one-time test comparison,
+  saved inference artifact, and Member 3 M2 report.
 - Member 4 — clustering analysis (`src/clustering/clustering.py`); still needs
   the config/split fixes tracked in `docs/reviews/M1-fix-checklist.md`.
 - Member 5 — evaluation metrics and logging (`src/evaluation/`) and

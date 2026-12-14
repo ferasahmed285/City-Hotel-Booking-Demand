@@ -1,15 +1,112 @@
 \section{Classification --- IsCanceled (Member~3)}
 \label{sec:member3}
 
-\emph{Author: Member~3 (Classification, Task~B). \textbf{Placeholder --- not yet
-authored.} Replace this file with the real section.}
+\emph{Author: Member~3 (Classification, Task~B). This section reports the
+booking-time feature contract, leakage controls, baseline and tuned model
+comparison, and the one-time final test evaluation. The detailed protocol and
+search spaces are recorded in
+\code{docs/members/MEMBER3\_CLASSIFICATION\_M2.md}.}
 
-\paragraph{To cover for Milestone~1.} The prediction point in the booking
-lifecycle and the feature choices consistent with it; class-balance and
-categorical-cardinality EDA; the preliminary leakage notes (in particular,
-excluding \code{ReservationStatus} and \code{ReservationStatusDate}, which are
-verified target proxies for \code{IsCanceled}); and one untuned baseline with
-accuracy, precision, recall, F1, and a confusion matrix on the shared split.
+\subsection{Prediction point, features, and leakage}
 
-\inlinenote{This placeholder exists only so the assembled report compiles and
-shows the intended structure. It contains no results; do not cite it.}
+The model predicts \code{IsCanceled} when the hotel receives a booking
+($1$ = canceled, $0$ = not canceled). It uses 21 booking-time fields: 12
+numeric fields (lead time, arrival date, stay length, party size, repeat-guest
+status and prior booking history) and 9 categorical fields (arrival month,
+meal, country, market segment, distribution channel, reserved room type,
+deposit type, agent, and customer type). Numeric values are median-imputed and
+standardized; missing categorical values receive an explicit missing category
+and are one-hot encoded. All transformations are inside each pipeline and
+fitted on training folds only.
+
+\code{ReservationStatus} is an exact target proxy in H2:
+\code{IsCanceled=1} exactly when status is \code{Canceled} or \code{No-Show}.
+It and \code{ReservationStatusDate} are excluded. The model also excludes
+\code{AssignedRoomType}, \code{BookingChanges}, \code{DaysInWaitingList},
+\code{ADR}, \code{RequiredCarParkingSpaces}, \code{TotalOfSpecialRequests},
+and \code{Company}, because they can reflect post-booking information, later
+changes, or a field with 95.3\% missingness. The complete column-by-column
+rationale is in the Member~3 report.
+
+\subsection{Experimental protocol}
+
+Experiments use the shared seed-42 70/15/15 split: 55{,}531 training rows,
+11{,}899 validation rows, and 11{,}900 held-out test rows. Four model families
+were compared: KNN, Random Forest, Linear SVM, and RBF SVM. Each has a baseline
+and a tuned configuration. Tuning maximizes positive-class F1 with three-fold
+stratified cross-validation on training rows; validation F1 selects the model,
+with ROC-AUC as a tie-break. KNN search uses a stratified 10{,}000-row training
+sample and RBF SVM uses 4{,}000 rows for computational cost; both refit limits
+and the full search spaces are documented in the Member~3 report. The final
+test partition was evaluated once, after model selection.
+
+\subsection{Validation results and model selection}
+
+Table~\ref{tab:clf-validation} reports measured validation results. The tuned
+Random Forest achieved the highest validation F1 (0.8197) and ROC-AUC (0.9381),
+so it was selected before test evaluation.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Stage & Model & Accuracy & Precision & Recall & F1 & ROC-AUC \\
+\midrule
+Baseline & Random Forest & 0.8530 & 0.8636 & 0.7736 & 0.8161 & 0.9351 \\
+Tuned & Random Forest & 0.8536 & 0.8527 & 0.7891 & \textbf{0.8197} & \textbf{0.9381} \\
+Baseline & KNN & 0.8000 & 0.7847 & 0.7243 & 0.7533 & 0.8752 \\
+Tuned & KNN & 0.8299 & 0.8367 & 0.7413 & 0.7861 & 0.9087 \\
+Baseline & Linear SVM & 0.7786 & 0.8156 & 0.6135 & 0.7003 & 0.8762 \\
+Tuned & Linear SVM & 0.7809 & 0.7529 & 0.7150 & 0.7335 & 0.8771 \\
+Baseline & RBF SVM & 0.7842 & 0.8967 & 0.5517 & 0.6831 & 0.8694 \\
+Tuned & RBF SVM & 0.7734 & 0.9476 & 0.4897 & 0.6457 & 0.8651 \\
+\bottomrule
+\end{tabular}
+\caption{Baseline and tuned cancellation classifiers on the validation split.
+Hyperparameters were selected by training-only cross-validation.}
+\label{tab:clf-validation}
+\end{table}
+
+\subsection{Final test results}
+
+The selected tuned Random Forest achieved test accuracy 0.8529, precision
+0.8436, recall 0.7948, F1 0.8185, ROC-AUC 0.9389, and average precision
+0.9279. Its confusion matrix is TN=6{,}202, FP=732, FN=1{,}019, TP=3{,}947.
+Relative to its baseline, tuning increased F1 from 0.8102 to 0.8185 and recall
+from 0.7723 to 0.7948; precision decreased from 0.8520 to 0.8436. Test metrics
+are reported for final comparison only and were not used to change the model
+or its parameters.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Stage & Model & Accuracy & Precision & Recall & F1 & ROC-AUC \\
+\midrule
+Baseline & Random Forest & 0.8490 & 0.8520 & 0.7723 & 0.8102 & 0.9351 \\
+Tuned & Random Forest & \textbf{0.8529} & 0.8436 & \textbf{0.7948} & \textbf{0.8185} & \textbf{0.9389} \\
+Baseline & KNN & 0.7923 & 0.7676 & 0.7203 & 0.7432 & 0.8724 \\
+Tuned & KNN & 0.8250 & 0.8244 & 0.7376 & 0.7786 & 0.9085 \\
+Baseline & Linear SVM & 0.7792 & 0.8085 & 0.6172 & 0.7000 & 0.8741 \\
+Tuned & Linear SVM & 0.7783 & 0.7432 & 0.7163 & 0.7295 & 0.8746 \\
+Baseline & RBF SVM & 0.7851 & 0.8969 & 0.5481 & 0.6804 & 0.8654 \\
+Tuned & RBF SVM & 0.7727 & \textbf{0.9421} & 0.4851 & 0.6404 & 0.8618 \\
+\bottomrule
+\end{tabular}
+\caption{One-time final test comparison. Average precision and confusion
+matrices for every model are in the generated metrics CSV; the selected model
+has TN=6{,}202, FP=732, FN=1{,}019, and TP=3{,}947.}
+\label{tab:clf-test}
+\end{table}
+
+\subsection{Saved inference and reproduction}
+
+The selected fitted preprocessing and Random Forest pipeline is saved for
+inference. Both \code{python main.py predict --task classification} and the
+standalone Member~3 prediction command load the saved pipeline without fitting
+it. Reproduction commands and the synthetic JSON input example are listed in
+the README. Generated model files and metric outputs are ignored by Git; the
+method, search spaces, measured results, and final metrics are recorded in the
+Member~3 report and experiment outputs.
