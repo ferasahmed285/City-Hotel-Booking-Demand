@@ -1,0 +1,15 @@
+{
+  "path": "artifacts\\splits\\split_seed42.npz",
+  "seed": 42,
+  "train_fraction": 0.7,
+  "validation_fraction": 0.15,
+  "test_fraction": 0.15,
+  "n_rows": 79330,
+  "train_size": 55531,
+  "validation_size": 11899,
+  "test_size": 11900,
+  "strategy": "random",
+  "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "commit": null,
+  "created_at": "2026-11-03T14:03:43.513925+00:00"
+}
