@@ -1,3 +1,0 @@
-Algorithm,K,Silhouette,DaviesBouldin,SmallestClusterPercentage,LargestClusterPercentage,NumberOfClusters
-KMeans,5,0.19841973884351852,1.5746856719185078,0.9333333333333335,60.3,5
-Agglomerative-Ward,5,0.21518959758886913,1.6099658252435134,0.6666666666666667,62.3,5

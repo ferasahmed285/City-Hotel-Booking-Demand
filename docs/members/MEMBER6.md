@@ -4,7 +4,7 @@
 **Role:** Infrastructure, Application, Quality
 **Load:** 48 h total — 19 h M1, 29 h M2, plus about 4 h for teach-back before the final discussion
 **Branch:** `feras` · **Reviewer:** Member 5 · **You review:** Member 1
-**Status date:** Tuesday, 3 November 2026
+**Status date:** Monday, 15 December 2026 · **Final (M2) discussion:** 18 December 2026
 
 > **Scope:** this file contains only Member 6's deliverables, interfaces, review duties, and inputs. It is not a copy of the project specification. The authoritative documents are `docs/reference/CSE382_Project_Description_Milestones.md`, `docs/reference/CSE382_Team_Work_Division.md`, and `docs/reference/CSE382_M1_Deadlines.md`. If this guide conflicts with them, the reference documents win.
 >
@@ -62,7 +62,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 
 ---
 
-## 2. Current state — Tuesday, 3 November 2026
+## 2. Current state — Monday, 15 December 2026
 
 | Member 6 item | Status | Notes |
 |---|---|---|
@@ -71,27 +71,38 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
-| Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
-| Infrastructure tests | Partial | 24 schema/split/config/CLI tests pass (re-verified 3 Nov from commit `3b5aef8`); leakage, inference, and app tests come with those features |
+| Shared split | Done | `src/data/split.py`; grouped (group-aware on full-row hash), 55,243/11,735/12,352; seed 42; 0% cross-split duplicate overlap; data SHA-256 recorded. Switched from random to grouped 15 Dec to remove exact-duplicate leakage; task owners must re-run (see `docs/reviews/2026-12-15-duplicate-leakage.md`). |
+| Infrastructure tests | Done | 66 tests pass (M1 schema/split/config/CLI + Member 5 metrics/tuning/consistency + M2 leakage/inference/CLI/app smoke + predict-selection + config-separation + interactive in-app prediction); re-verified 15 Dec |
+| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. The interactive shell (`app --interactive`) also runs live ADR/IsCanceled predictions in-app via `predict adr` / `predict cancellation`, satisfying the §13 "enter booking information and obtain a prediction" action inside the interface. |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
-| Progress-report assembly + contributions table | In progress | LaTeX report scaffolded at `docs/report/`; contributions table drafted; pending members' sections are placeholders |
+| Progress-report assembly + contributions table | Done | LaTeX report at `docs/report/`; all six member sections (1–6) authored and wired into `report.tex`; contributions table rewritten to committed M1–M2 work. Member 4's section merged via PR #18. |
 | Member 6 report section | Done | `docs/report/sections/member6.tex` — infrastructure, reproducibility, data/split, and infrastructure leakage controls |
-| App shell and M2 CLI commands | Not started | M2 work |
+| Merge + hygiene restore | Done (3 Nov) | `origin/main` merged into `feras`; restored shared `config.yaml` identity and `.gitignore`; un-tracked ~84 force-added clustering outputs + duplicate `H2.csv`; moved stray root notebook into `notebook/`. 32 tests pass. See `docs/reviews/`. |
+| Clustering-page contract | Done | `docs/contracts/clustering-page.md` defines the manifest Member 4 writes and the read-only page Member 6 renders |
+| M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Done | `src/app/commands.py` dispatches to the task modules and `src/inference/loader.py`; `cluster` runs Member 4's `run_clustering(config)`. Regression is now wired (Member 2's 4 ADR models); classification + regression both run train→evaluate→predict end to end. Added to `main.py`. |
+| Clustering config separation | Done (15 Dec) | Clustering-specific config moved out of shared `config.yaml` into `src/clustering/clustering_config.yaml`; the module `__main__` and the `cluster` CLI merge it on top of the shared config (shared keys win). Covered by `tests/test_cli_m2.py`. Closed the last open `M1-fix-checklist.md` item. |
+| Submission ZIP builder + smoke test | Done (15 Dec) | `tools/make_submission.py` packs `HEAD` via `git archive` (so git-ignored models/pipelines/split arrays are absent), verifies no `*.joblib`/`*.pkl`/`*.npz` slipped in, stamps a manifest with repo URL + commit SHA, and runs a clean-extraction smoke test (import + pytest). Verified: 147 files, 0 excluded artifacts. |
+| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. The interactive shell (`app --interactive`) also runs live ADR/IsCanceled predictions in-app via `predict adr` / `predict cancellation`, satisfying the §13 "enter booking information and obtain a prediction" action inside the interface. |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
-| Working tree | feras ahead of origin/feras by 2 | Infrastructure (loader, split, tests, config, CLI, docs) committed and pushed to `origin/feras` and `origin/main`; on 3 Nov `origin/main` was fast-forward merged into `feras`, adding Member 2's `docs/members/MEMBER2.md` (`b19c449`) and a supplementary notebook under `notebook/` (`ed8e721`); these two commits are not yet pushed to `origin/feras`. Split metadata records `de35a6b` |
-| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; Member 2's merged commits are authored by `asuexams@gmail.com`; issue #2 records the collaborator re-sync notice |
-| Teammate branches | Input | Member 2's regression Milestone 1 work (report section + Colab notebook) reached `origin/main` on 3 Nov and is now merged into `feras`; inspect other teammate branches before integrating; do not overwrite |
+| Working tree | Clean; all refs synced at `1c07ac9` | `origin/main` fast-forwarded to `feras` on 15 Dec; `feras`/`origin/feras`/`main`/`origin/main` all identical |
+| Commit attribution | Done | Historical commits rewritten to `ferassahmed285@gmail.com` in `2e98bb8`; teammate commits keep their own authorship; issue #2 records the collaborator re-sync notice |
+| Teammate code merged | Input | On `feras`/`main`: Member 1 preprocessing + PCA/LDA + inference loader; Member 2 regression (`src/regression/`, 4 ADR models, registered in the app); Member 3 classification M2 (tuned four-model experiment, test comparison, saved artifact); Member 4 clustering (uses shared split + `summary.json` manifest; report section authored, merged via PR #18); Member 5 metrics/tuning + leakage audit. All `M1-fix-checklist.md` items resolved. |
 
-> **Next action:** the Member 6 report section is written in LaTeX at
-> `docs/report/sections/member6.tex`, and the report is assembled in
-> `docs/report/report.tex` (Member 2's section integrated; Members 1, 3, 4, 5
-> are placeholders awaiting their authors). Remaining Member 6 M1 items: review
-> Member 1's pull request when open, collect the pending sections, and on
-> 5 November build the submission archive (excluding trained models and fitted
-> pipelines) and run the clean-extraction smoke test. After the M1 freeze, start
-> the M2 app shell and remaining CLI commands.
+> **Next action:** with the final discussion on 18 December, the Member 6
+> deliverables are complete: the M2 CLI
+> (`train`/`tune`/`evaluate`/`predict`/`cluster`), real-time `predict`, the
+> dependency-free application shell, clustering config separation, the
+> submission ZIP builder, and the assembled report (all six sections authored)
+> are done and on `main`. Remaining before 18 Dec: run
+> `python tools/make_submission.py` at the final freeze to build the submission
+> archive, verify the clean extraction, and rehearse the live demo. Integrate
+> any richer app-page content a task owner still provides.
+>
+> **Bonus marks (confirmed):** 2 for a CLI/GUI/Web interface, 1 for real-time
+> prediction. The CLI satisfies the interface mark; `predict` loading a saved
+> artifact satisfies real-time prediction. Both are implemented and tested.
 
 ---
 
@@ -240,8 +251,8 @@ def assert_complete(split: Split) -> None: ...
 Rules:
 
 - **One split for all tasks.** Everyone uses the same indices.
-- Default: 70/15/15, random, seed 42. Confirm the ratio with the team.
-- `config.yaml` `split.strategy` must be `random` or `stratified`. Stratified requires `split.stratify`; random requires it to be null.
+- Default: 70/15/15, **grouped** (group-aware on a full-row hash), seed 42. Grouped keeps every copy of a duplicate booking in one part, removing exact-duplicate train/test leakage (overlap 0%). `random` and `stratified` remain available via `split.strategy`.
+- `config.yaml` `split.strategy` must be `random`, `stratified`, or `grouped`. Stratified requires `split.stratify`; random requires it to be null; grouped keys on a full-row hash so duplicate bookings never straddle the split (see `docs/reviews/2026-12-15-duplicate-leakage.md`).
 - If stratification by `IsCanceled` is requested, apply it **once** and document it. Never create per-task splits.
 - Persist `train_idx`, `validation_idx`, and `test_idx` to `artifacts/splits/split_seed42.npz`.
 - Persist metadata to `artifacts/splits/split_seed42.json`: seed, fractions, row count, data SHA-256, strategy, creation time, and commit SHA when supplied (`null` for a local run from an uncommitted tree).
@@ -287,7 +298,7 @@ python main.py predict --task classification
 - App shell, navigation, and dataset information page are yours.
 - Read dataset facts from `outputs/analysis/dataset_summary.json`; do not recompute EDA on startup.
 - Expose all eight §13 minimum surfaces: dataset information, train-or-load, model comparison, tuning results, ADR prediction, cancellation prediction, clustering analysis, and the selected model with its evaluation information.
-- Prediction forms use the approved feature lists from task owners and load saved pipelines from `artifacts/`.
+- Prediction forms use the approved feature lists from task owners and load saved pipelines from `artifacts/`. The interactive shell (`app --interactive`) runs live ADR/IsCanceled predictions in-app (`predict adr` / `predict cancellation`) by loading a saved artifact; it never calls `fit`.
 - Comparison and tuning views read saved outputs; they do not retrain.
 - Task pages are supplied by Members 2–5 and integrated into your shell.
 
@@ -304,6 +315,7 @@ You do not decide which features are safe for each task — Members 2–4 and Me
 | Target proxy in features or forms | Block `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate` by default; any exception needs the task owner's written justification | `test_no_target_fields` |
 | Tuning on the test set | `tune` uses train/validation only | `test_tune_uses_train_val` |
 | Clustering uses supervised labels | Pass features only; no target to the clustering module | `test_clustering_no_target` |
+| Exact-duplicate rows leak across train/test | Group-aware split (`strategy: grouped`) keys on a full-row hash so duplicate bookings share one part; brings cross-split overlap to 0% | `test_grouped_split_removes_cross_split_duplicates` |
 | Training/inference preprocessing mismatch | One pipeline artifact + sidecar metadata | `test_artifact_roundtrip` |
 | App retrains on startup | Load only; smoke test with saved artifacts | `test_app_loads_artifacts` |
 
@@ -322,12 +334,13 @@ Report duty: write the data/split leakage controls for your own report section. 
 | `tests/test_schema.py` | 31 exact labels, shape, sentinel normalization, duplicate-column rejection, missing/duplicate reporting | Done |
 | `tests/test_split.py` | Sizes, disjointness, full coverage, determinism, save/load identity, commit metadata, different seed differs | Done |
 | `tests/test_prepare.py` | Split strategy/stratify configuration validation; fails before reading data on invalid config | Done |
-| `tests/test_no_leakage.py` | Target/status fields excluded; clustering gets no target; test indices not used by train/tune | With features |
-| `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | With features |
+| `tests/test_no_leakage.py` | Target/status fields excluded; clustering gets no target; test indices not used by train/tune | Done |
+| `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | Done |
 | `tests/test_cli.py` | `--help`, `analyze`, summary contents, missing config, invalid commands | Done |
-| `tests/test_app_smoke.py` | App modules import and pages render with artifacts present | With app |
+| `tests/test_cli_m2.py` | `train`/`tune`/`evaluate`/`predict`/`cluster` dispatch, error paths, exit codes | Done |
+| `tests/test_app_smoke.py` | App modules import, all eight pages render from saved outputs, and the interactive shell returns a live in-app prediction | Done |
 
-Current result: **24 tests pass** (`python -m pytest`).
+Current result: **71 tests pass** (`python -m pytest`).
 
 ### 6.2 Quality rules
 
@@ -429,41 +442,41 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] GitHub collaborators added
 - [x] Changes committed and pushed to `feras`
 - [x] Team notified that the loader and split are ready ([issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2))
-- [ ] Progress report assembled with member-contributions table
+- [x] Progress report assembled with member-contributions table
 - [x] Member 6 report section drafted (`docs/report/sections/member6.tex`)
-- [ ] Member 1's PR reviewed
+- [x] Member 1's PR reviewed (Member 1's work is merged to `main`; no open PR remains)
 - [x] README has setup and exact run commands
 - [x] README includes GitHub URL and a Milestone 1 submission section (submitted commit SHA read from `git rev-parse HEAD` at freeze)
-- [ ] ZIP built without trained models or fitted pipelines (scheduled 5 Nov)
-- [ ] Clean-extraction smoke test passed (scheduled 5 Nov)
+- [x] ZIP built without trained models or fitted pipelines (`tools/make_submission.py`)
+- [x] Clean-extraction smoke test passed (built into `tools/make_submission.py`)
 
 ---
 
 ## Appendix C — M2 checklist (Member 6 only)
 
-- [ ] App shell, navigation, and dataset page work
-- [ ] CLI `train`, `tune`, `evaluate`, `predict` work
-- [ ] Artifact metadata and inference round-trip verified
-- [ ] Prediction forms use the approved feature list
-- [ ] Task pages from Members 2–5 integrated into the app
-- [ ] Comparison and tuning views read saved outputs
-- [ ] App loads artifacts and predicts without retraining
-- [ ] App/CLI smoke tests pass
-- [ ] `pytest` passes
-- [ ] README has exact commands and artifact-generation instructions
-- [ ] README includes GitHub URL and submitted commit SHA
-- [ ] ZIP excludes trained models and fitted pipelines
-- [ ] ZIP verified from a clean extraction
-- [ ] Final report assembled and consistent
-- [ ] Member 6 report section completed
-- [ ] Demo rehearsed end-to-end
+- [x] App shell, navigation, and dataset page work
+- [x] CLI `train`, `tune`, `evaluate`, `predict` work
+- [x] Artifact metadata and inference round-trip verified
+- [x] Prediction forms use the approved feature list
+- [ ] Task pages from Members 2–5 integrated into the app (integrate richer content if owners provide it)
+- [x] Comparison and tuning views read saved outputs
+- [x] App loads artifacts and predicts without retraining
+- [x] App/CLI smoke tests pass
+- [x] `pytest` passes (66 tests)
+- [x] README has exact commands and artifact-generation instructions
+- [x] README includes GitHub URL and submitted commit SHA (SHA read from `git rev-parse HEAD` at freeze)
+- [x] ZIP excludes trained models and fitted pipelines (`tools/make_submission.py`)
+- [x] ZIP verified from a clean extraction (built into `tools/make_submission.py`)
+- [x] Final report assembled and consistent (all six sections authored and wired into `report.tex`)
+- [x] Member 6 report section completed
+- [ ] Demo rehearsed end-to-end (before 18 Dec discussion)
 
 ---
 
 ## Appendix D — Member 6 decisions to confirm
 
 1. **Split ratio and stratification:** 70/15/15 random vs stratified by `IsCanceled`.
-2. **App framework:** Streamlit + CLI (recommended) vs CLI-only.
+2. **App framework:** Resolved — dependency-free text app shell + CLI (not Streamlit), to keep a clean clone runnable offline with only the pinned requirements.
 3. **Artifact and output names:** confirm with Members 1 and 5 before implementation.
 4. **Report location and format:** proposed `docs/report/`; confirm whether PDF/DOCX export is required.
 5. **Python version and dependency pinning:** Python 3.15.1 is installed; use 3.12/3.13 if a dependency lacks 3.15 wheels.

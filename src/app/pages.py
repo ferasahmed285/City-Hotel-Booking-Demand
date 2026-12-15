@@ -37,15 +37,30 @@ def _read_csv_rows(path: Path, limit: int = 20) -> list[dict[str, str]]:
     return rows[:limit]
 
 
+def _fmt(value: Any) -> str:
+    """Render a cell: round float-looking values to 4 decimals, pass others through."""
+
+    text = str(value)
+    try:
+        number = float(text)
+    except (TypeError, ValueError):
+        return text
+    # Keep integers and empty cells readable; round only real decimals.
+    if text.strip() == "" or number.is_integer():
+        return text
+    return f"{number:.4f}"
+
+
 def _table(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return "(no rows)"
     headers = list(rows[0].keys())
-    widths = {h: max(len(h), *(len(str(r.get(h, ""))) for r in rows)) for h in headers}
+    cells = [{h: _fmt(r.get(h, "")) for h in headers} for r in rows]
+    widths = {h: max(len(h), *(len(cells_row[h]) for cells_row in cells)) for h in headers}
     line = "  ".join(h.ljust(widths[h]) for h in headers)
     sep = "  ".join("-" * widths[h] for h in headers)
     body = [
-        "  ".join(str(r.get(h, "")).ljust(widths[h]) for h in headers) for r in rows
+        "  ".join(cells_row[h].ljust(widths[h]) for h in headers) for cells_row in cells
     ]
     return "\n".join([line, sep, *body])
 
@@ -190,7 +205,11 @@ def _prediction_page(task: str, ctx: AppContext) -> str:
     if saved:
         lines.append(f"Saved models: {', '.join(saved)}")
         lines.append(
-            f"Predict with: python main.py predict --task {task} --input booking.json"
+            "Predict in-app: run 'python main.py app --interactive', then type "
+            f"'predict {'adr' if task == 'regression' else 'cancellation'}'."
+        )
+        lines.append(
+            f"Predict via CLI: python main.py predict --task {task} --input booking.json"
         )
     else:
         lines.append("No saved model yet; train one before predicting.")
@@ -207,16 +226,29 @@ def page_clustering_analysis(ctx: AppContext) -> str:
             "No clustering manifest found. Run: python main.py cluster --algorithm all"
         )
     lines = ["Clustering Analysis (from summary.json manifest)"]
-    for key in ("generated_at", "selected_k", "run_dir", "algorithm"):
+
+    for key in ("generated_at", "selected_algorithm", "selected_k", "n_rows_used"):
         if key in manifest:
             lines.append(f"  {key}: {manifest[key]}")
-    files = manifest.get("files") or manifest.get("artifacts")
-    if isinstance(files, dict):
-        lines.append("  files:")
-        lines.extend(f"    {k}: {v}" for k, v in files.items())
-    elif isinstance(files, list):
-        lines.append("  files:")
-        lines.extend(f"    {f}" for f in files)
+
+    agg = manifest.get("selected_agglomerative")
+    if isinstance(agg, dict):
+        lines.append(
+            f"  agglomerative: k={agg.get('k')}, linkage={agg.get('linkage')}"
+        )
+
+    compared = manifest.get("algorithms_compared")
+    if isinstance(compared, list):
+        lines.append(f"  algorithms compared: {', '.join(map(str, compared))}")
+
+    if "selection_reason" in manifest:
+        lines.append(f"  selection reason: {manifest['selection_reason']}")
+
+    for section in ("figures", "profiles", "models"):
+        block = manifest.get(section)
+        if isinstance(block, dict) and block:
+            lines.append(f"  {section}:")
+            lines.extend(f"    {k}: {v}" for k, v in block.items())
     return "\n".join(lines)
 
 
@@ -238,7 +270,7 @@ def page_selected_model(ctx: AppContext) -> str:
             )[0]
             lines.append(
                 f"\n{task}: selected {best.get('artifact')} "
-                f"({key}={best.get(key)})"
+                f"({key}={_fmt(best.get(key))})"
             )
         except (ValueError, IndexError):
             lines.append(f"\n{task}: metrics present but {key!r} missing")

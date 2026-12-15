@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 from ..analysis.summary import build_dataset_summary, write_dataset_summary
@@ -44,9 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     paths = config["paths"]
 
     strategy = str(split_config.get("strategy", "random")).strip().lower()
-    if strategy not in {"random", "stratified"}:
+    if strategy not in {"random", "stratified", "grouped"}:
         raise ValueError(
-            "split.strategy must be 'random' or 'stratified', "
+            "split.strategy must be 'random', 'stratified', or 'grouped', "
             f"got {strategy!r}"
         )
 
@@ -61,6 +62,11 @@ def main(argv: list[str] | None = None) -> int:
             "split.stratify is set but split.strategy is 'random'; "
             "set split.strategy to 'stratified' or clear split.stratify"
         )
+    if strategy == "grouped" and stratify_column:
+        raise ValueError(
+            "split.stratify is set but split.strategy is 'grouped'; "
+            "grouped and stratified cannot be combined"
+        )
 
     frame = load_h2(data_path)
     report = validate_schema(frame, path=data_path)
@@ -69,6 +75,13 @@ def main(argv: list[str] | None = None) -> int:
     report_path = Path(paths["outputs"]) / "analysis" / "dataset_summary.json"
 
     stratify = frame[stratify_column] if strategy == "stratified" else None
+    # Group-aware split keys on a full-row hash so every copy of a duplicate
+    # booking lands in the same part, removing exact-duplicate leakage.
+    groups = (
+        pd.util.hash_pandas_object(frame, index=False).to_numpy()
+        if strategy == "grouped"
+        else None
+    )
 
     split = make_split(
         len(frame),
@@ -77,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         test_fraction=float(split_config["test_fraction"]),
         seed=int(split_config["seed"]),
         stratify=stratify,
+        groups=groups,
     )
     metadata_path = save_split(
         split,

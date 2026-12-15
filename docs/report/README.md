@@ -8,11 +8,11 @@ docs/report/
 ├── report.tex              # master file: preamble + \input of each section
 ├── sections/
 │   ├── overview.tex        # shared intro (Member 6)
-│   ├── member1.tex         # Data, preprocessing, PCA/LDA   (placeholder)
+│   ├── member1.tex         # Data, preprocessing, PCA/LDA   (authored)
 │   ├── member2.tex         # Regression (ADR)               (authored)
-│   ├── member3.tex         # Classification (IsCanceled)    (placeholder)
-│   ├── member4.tex         # Clustering                     (placeholder)
-│   ├── member5.tex         # Evaluation/tuning/leakage audit(placeholder)
+│   ├── member3.tex         # Classification (IsCanceled)    (authored)
+│   ├── member4.tex         # Clustering                     (authored)
+│   ├── member5.tex         # Evaluation/tuning/leakage audit(authored)
 │   ├── member6.tex         # Infrastructure/reproducibility (authored)
 │   ├── contributions.tex   # member-contributions table
 │   └── remaining-plan.tex  # leakage audit summary + M2 plan

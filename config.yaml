@@ -1,395 +1,63 @@
+﻿# CSE382 City Hotel Booking Demand project configuration
+#
+# This is the SHARED project configuration. The top-level `project`, `data`,
+# `split`, `paths`, and `tuning` keys are the cross-task contract owned by
+# Member 6 and consumed by the loader, split, analyze, evaluation, tuning, and
+# the application. Do not rebrand this file to one task.
+#
+# Clustering's task-specific settings now live in
+# `src/clustering/clustering_config.yaml`. `src/clustering/clustering.py` and
+# the `cluster` CLI command merge that file on top of this shared config, so the
+# shared contract here stays task-agnostic.
 
-# ============================================================
-# CSE382 - CITY HOTEL BOOKING DEMAND
-# Member 4 - Clustering Analysis
-# Milestone 2 Configuration
-# ============================================================
-
+# ---------------------------------------------------------------------------
+# Shared project contract (Member 6)
+# ---------------------------------------------------------------------------
 project:
-  name: "Hotel Booking Demand - Clustering Analysis"
-  member: "Member 4"
-  milestone: "Milestone 2"
+  name: city-hotel-booking-demand
   seed: 42
 
-# ============================================================
-# DATA CONFIGURATION
-# ============================================================
-
 data:
-  path: "data/H2.csv"
+  path: data/H2.csv
   regression_target: ADR
   classification_target: IsCanceled
 
 split:
-  strategy: random
+  strategy: grouped   # group-aware on a full-row hash: removes exact-duplicate train/test leakage
   train_fraction: 0.70
   validation_fraction: 0.15
   test_fraction: 0.15
   seed: 42
-  path: "artifacts/splits/split_seed42.npz"
-  metadata_path: "artifacts/splits/split_seed42.json"
+  path: artifacts/splits/split_seed42.npz
+  metadata_path: artifacts/splits/split_seed42.json
   stratify: null
 
-# ============================================================
-# PATHS
-# ============================================================
-
 paths:
-  data_file: "H2.csv"
-  output_dir: "outputs/clustering_results"
-  artifacts: "artifacts"
-  outputs: "outputs"
-  metrics: "outputs/metrics"
-  comparison: "outputs/comparison"
-  figures: "outputs/figures"
-
-# ============================================================
-# RANDOM SETTINGS
-# ============================================================
-
-random:
-  random_state: 42
-  seeds: [21, 42, 84, 123, 2026]
-
-# ============================================================
-# DATA CLEANING
-# ============================================================
-
-cleaning:
-  guest_columns:
-    - Adults
-    - Children
-    - Babies
-
-  remove_no_guest_bookings: true
-  validate_adr: true
-  adr_min: 0
-  adr_max: 10000
-
-  missing_values:
-    - "NA"
-    - "N/A"
-    - "na"
-    - "null"
-    - "NULL"
-    - "None"
-    - "none"
-    - ""
-
-# ============================================================
-# FEATURE ENGINEERING
-# ============================================================
-
-feature_engineering:
-  total_stay:
-    enabled: true
-    columns:
-      - StaysInWeekendNights
-      - StaysInWeekNights
-
-  total_guests:
-    enabled: true
-    columns:
-      - Adults
-      - Children
-      - Babies
-
-  has_company:
-    enabled: true
-    source_column: Company
-
-  has_agent:
-    enabled: true
-    source_column: Agent
-
-  has_special_requests:
-    enabled: true
-    source_column: TotalOfSpecialRequests
-
-# ============================================================
-# FEATURE SELECTION
-# ============================================================
-
-features:
-  numerical:
-    - LeadTime
-    - TotalStay
-    - Adults
-    - Children
-    - Babies
-    - PreviousCancellations
-    - PreviousBookingsNotCanceled
-    - ADR
-
-  categorical:
-    - ArrivalDateMonth
-    - Meal
-    - MarketSegment
-    - DistributionChannel
-    - IsRepeatedGuest
-    - ReservedRoomType
-    - DepositType
-    - CustomerType
-    - HasCompany
-    - HasAgent
-
-  excluded:
-    - IsCanceled
-    - ReservationStatus
-    - ReservationStatusDate
-    - AssignedRoomType
-    - BookingChanges
-    - RequiredCarParkingSpaces
-    - TotalOfSpecialRequests
-    - HasSpecialRequests
-    - TotalGuests
-    - StaysInWeekendNights
-    - StaysInWeekNights
-
-# ============================================================
-# PREPROCESSING
-# ============================================================
-
-preprocessing:
-  numeric_imputation:
-    strategy: "median"
-
-  categorical_imputation:
-    strategy: "constant"
-    fill_value: "Unknown"
-
-  one_hot_encoding:
-    handle_unknown: "ignore"
-    min_frequency: 0.005
-
-# ============================================================
-# OUTLIERS
-# ============================================================
-
-outliers:
-  iqr_multiplier: 1.5
-  log_skewness_threshold: 1.0
-
-  log_candidates:
-    - LeadTime
-    - TotalStay
-    - PreviousCancellations
-    - PreviousBookingsNotCanceled
-
-# ============================================================
-# ANALYSIS SETTINGS
-# ============================================================
-
-analysis:
-  max_metric_sample: 5000
-  max_pca_sample: 10000
-  max_agglomerative_sample: 3000
-
-  pca:
-    components: 2
-
-  agglomerative:
-    linkage_methods:
-      - ward
-      - average
-      - complete
-
-    min_k: 2
-    max_k: 7
-
-# ============================================================
-# PLOTS
-# ============================================================
-
-plots:
-  dpi: 300
-
-# ============================================================
-# K-MEANS
-# ============================================================
-
-kmeans:
-  baseline_k: 3
-
-  optimization:
-    min_k: 2
-    max_k: 10
-
-  selection:
-    min_ari_mean: 0.70
-    min_ari: 0.40
-    min_cluster_percentage: 1.0
-
-  n_init:
-    optimization: 10
-    final: 20
-    stability: 10
-    comparison: 10
-
-# ============================================================
-# STABILITY ANALYSIS
-# ============================================================
-
-stability:
-  k_values: [2, 3, 5]
-
-# ============================================================
-# GAUSSIAN MIXTURE MODEL (GMM)
-# ============================================================
-
-gmm:
-  baseline_components: 3
-  baseline_covariance_type: diag
-
-  optimization:
-    min_components: 2
-    max_components: 10
-
-    covariance_types:
-      - diag
-      - spherical
-      - tied
-
-  reg_covar: 0.000001
-  n_init: 3
-  max_iter: 200
-
-# ============================================================
-# DENDROGRAM
-# ============================================================
-
-dendrogram:
-  sample_size: 1000
-  linkage_method: ward
-  metric: euclidean
-
-# ============================================================
-# FEATURE DECISIONS
-# ============================================================
-
-feature_decisions:
-  LeadTime:
-    decision: "Include"
-    reason: "Represents the time between booking and arrival."
-
-  TotalStay:
-    decision: "Include engineered feature"
-    reason: "Combines weekday and weekend nights."
-
-  Adults:
-    decision: "Include"
-    reason: "Represents the number of adult guests."
-
-  Children:
-    decision: "Include"
-    reason: "Represents the number of children."
-
-  Babies:
-    decision: "Include"
-    reason: "Represents the number of babies."
-
-  PreviousCancellations:
-    decision: "Include"
-    reason: "Represents historical cancellation behavior."
-
-  PreviousBookingsNotCanceled:
-    decision: "Include"
-    reason: "Represents historical bookings that were not canceled."
-
-  ADR:
-    decision: "Include"
-    reason: "Represents the average daily room rate."
-
-  ArrivalDateMonth:
-    decision: "Include"
-    reason: "Captures seasonal booking patterns."
-
-  Meal:
-    decision: "Include"
-    reason: "Captures meal-plan preferences."
-
-  MarketSegment:
-    decision: "Include"
-    reason: "Captures the market segment."
-
-  DistributionChannel:
-    decision: "Include"
-    reason: "Captures the booking distribution channel."
-
-  IsRepeatedGuest:
-    decision: "Include"
-    reason: "Distinguishes repeated guests from new guests."
-
-  ReservedRoomType:
-    decision: "Include"
-    reason: "Captures the reserved room type."
-
-  DepositType:
-    decision: "Include"
-    reason: "Captures the deposit policy."
-
-  CustomerType:
-    decision: "Include"
-    reason: "Captures the customer classification."
-
-  HasCompany:
-    decision: "Include engineered feature"
-    reason: "Indicates whether a company identifier is recorded."
-
-  HasAgent:
-    decision: "Include engineered feature"
-    reason: "Indicates whether an agent identifier is recorded."
-
-  IsCanceled:
-    decision: "Exclude"
-    reason: "Excluded to avoid defining segments using the cancellation outcome."
-
-  ReservationStatus:
-    decision: "Exclude"
-    reason: "May contain post-booking outcome information."
-
-  ReservationStatusDate:
-    decision: "Exclude"
-    reason: "May contain information recorded after booking."
-
-  AssignedRoomType:
-    decision: "Exclude"
-    reason: "May reflect later operational decisions."
-
-  BookingChanges:
-    decision: "Exclude"
-    reason: "May reflect changes after the initial booking."
-
-  RequiredCarParkingSpaces:
-    decision: "Exclude"
-    reason: "Excluded from the current selected feature set."
-
-  TotalOfSpecialRequests:
-    decision: "Exclude"
-    reason: "Excluded along with its derived feature."
-
-  HasSpecialRequests:
-    decision: "Exclude"
-    reason: "Derived from TotalOfSpecialRequests."
-
-  TotalGuests:
-    decision: "Exclude"
-    reason: "Duplicates information in Adults, Children, and Babies."
-
-  StaysInWeekendNights:
-    decision: "Exclude"
-    reason: "Represented by TotalStay."
-
-  StaysInWeekNights:
-    decision: "Exclude"
-    reason: "Represented by TotalStay."
-
-# ============================================================
-# GENERAL TUNING SETTINGS
-# ============================================================
-
+  artifacts: artifacts
+  outputs: outputs
+  metrics: outputs/metrics
+  comparison: outputs/comparison
+  figures: outputs/figures
+  models: artifacts/models
+  preprocessing: artifacts/preprocessing
+  output_dir: outputs/clustering   # base dir for clustering run folders (Member 4)
+  analysis: outputs/analysis
+
+# Hyperparameter tuning defaults (Member 5).
 tuning:
   cv_folds: 5
   classification_scoring: f1
   regression_scoring: neg_root_mean_squared_error
   n_jobs: 1
+  search_spaces:
+    regression:
+      Ridge:
+        regressor__alpha: [0.001, 0.01, 0.1, 1]
+      Random Forest:
+        regressor__n_estimators: [100, 200]
+        regressor__max_depth: [10, 20, null]
+        regressor__min_samples_leaf: [1, 5]
+      Gradient Boosting:
+        regressor__learning_rate: [0.1, 0.2, 0.3]
+        regressor__max_iter: [300, 600, 1000]
+        regressor__max_depth: [null, 8]
