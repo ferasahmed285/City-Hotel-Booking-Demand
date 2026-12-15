@@ -16,7 +16,7 @@ Ownership comes from `docs/reference/CSE382_Team_Work_Division.md` §2.
 
 | Member | Workstream | Branch | Reviewer | Guide | Status |
 |---|---|---|---|---|---|
-| Member 1 | Data, preprocessing, PCA/LDA | — | Member 6 | — | Code landed (preprocessing, PCA/LDA, inference loader); no guide file yet |
+| Member 1 | Data, preprocessing, PCA/LDA | `member1/complete-audit-pca-runner` | Member 6 | `MEMBER1.md` | Done (preprocessing, PCA/LDA runner & plots, inference loader, duplicate audit, `MEMBER1.md`) |
 | Member 2 | Regression (ADR) | _to record_ | Member 1 | `MEMBER2.md` | Code landed (M2): `src/regression/` with 4 ADR models on the shared split; registered in the app; report section filled |
 | Member 3 | Classification (IsCanceled) | — | Member 2 | `MEMBER3_CLASSIFICATION_M1.md`, `MEMBER3_CLASSIFICATION_M2.md` | Code landed (M2): tuned four-model experiment, test comparison, saved artifact; report section filled |
 | Member 4 | Clustering | — | Member 3 | `MEMBER4.md` | Code landed; runs on the shared split with a `summary.json` manifest; config separation done (clustering config in `src/clustering/clustering_config.yaml`); report section authored (merged via PR #18) |

@@ -8,6 +8,7 @@ from .dimensionality import (
     make_pca_pipeline,
     select_n_components_for_variance,
 )
+from .run_pca_lda import measure_duplicate_overlap, run_pca_lda_study
 
 __all__ = [
     "compare_original_pca_lda",
@@ -15,5 +16,7 @@ __all__ = [
     "fit_pca_analysis",
     "make_lda_pipeline",
     "make_pca_pipeline",
+    "measure_duplicate_overlap",
+    "run_pca_lda_study",
     "select_n_components_for_variance",
 ]
