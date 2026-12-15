@@ -39,10 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="command",
     )
 
-    # --------------------------------------------------------
     # ANALYZE COMMAND
-    # --------------------------------------------------------
-
     analyze = commands.add_parser(
         "analyze",
         help="Validate H2 and write the dataset summary.",
@@ -52,17 +49,13 @@ def build_parser() -> argparse.ArgumentParser:
             "summary used by the CLI and the application."
         ),
     )
-
     analyze.add_argument(
         "--config",
         default=argparse.SUPPRESS,
         help="Path to the project configuration file (overrides --config).",
     )
 
-    # --------------------------------------------------------
     # CLUSTER COMMAND
-    # --------------------------------------------------------
-
     cluster = commands.add_parser(
         "cluster",
         help="Run clustering analysis and save model artifacts.",
@@ -71,8 +64,35 @@ def build_parser() -> argparse.ArgumentParser:
             "Mixture Model analysis using the project configuration."
         ),
     )
-
     cluster.add_argument(
+        "--config",
+        default=argparse.SUPPRESS,
+        help="Path to the project configuration file (overrides --config).",
+    )
+
+    # APP COMMAND
+    app = commands.add_parser(
+        "app",
+        help="Launch the application over saved project outputs.",
+        description=(
+            "Display the application pages using existing saved outputs. "
+            "This command does not rerun clustering or model training."
+        ),
+    )
+    app.add_argument(
+        "--page",
+        default=None,
+        help=(
+            "Show one page: dataset, train, comparison, tuning, adr, "
+            "cancellation, clustering, or selected. Default: all pages."
+        ),
+    )
+    app.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Enable interactive page navigation in the terminal.",
+    )
+    app.add_argument(
         "--config",
         default=argparse.SUPPRESS,
         help="Path to the project configuration file (overrides --config).",
@@ -110,24 +130,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        # Load configuration once and pass it to the selected command.
         config = load_config(args.config)
 
-        # ----------------------------------------------------
         # ANALYZE
-        # ----------------------------------------------------
-
         if args.command == "analyze":
             summary, output_path = analyze_dataset(config)
-
             print(format_dataset_summary(summary, output_path))
-
             return 0
 
-        # ----------------------------------------------------
         # CLUSTER
-        # ----------------------------------------------------
-
         if args.command == "cluster":
             result = run_clustering(config)
 
@@ -139,6 +150,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Fixed K:", result["fixed_k"])
 
             return 0
+
+        # APP
+        if args.command == "app":
+            from src.app.shell import run_app
+
+            return run_app(
+                config,
+                page=args.page,
+                interactive=args.interactive,
+            )
 
     except FileNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)

@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import yaml
+from src.evaluation.metrics import clustering_metrics
 
 from scipy.cluster.hierarchy import linkage, dendrogram
 
@@ -40,11 +41,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.cluster import KMeans, AgglomerativeClustering
 from sklearn.mixture import GaussianMixture
 from sklearn.decomposition import PCA
-from sklearn.metrics import (
-    silhouette_score,
-    davies_bouldin_score,
-    adjusted_rand_score
-)
+from sklearn.metrics import adjusted_rand_score
 
 from src.data.load import load_h2
 from src.data.split import load_split
@@ -84,23 +81,28 @@ def get_metric_sample(X, max_sample, random_state):
 
 
 def evaluate_clustering(X, labels):
-    """Calculate Silhouette and Davies-Bouldin scores."""
+    """Adapt Member 5's shared clustering metrics to this module's schema."""
 
-    labels = np.asarray(labels)
-    unique_labels = np.unique(labels)
-
-    if (
-        len(unique_labels) < 2
-        or len(unique_labels) >= len(labels)
-    ):
-        return {
-            "Silhouette": np.nan,
-            "DaviesBouldin": np.nan
-        }
+    metrics = clustering_metrics(X, labels)
 
     return {
-        "Silhouette": float(silhouette_score(X, labels)),
-        "DaviesBouldin": float(davies_bouldin_score(X, labels))
+        "Silhouette": (
+            float(metrics["silhouette"])
+            if metrics["silhouette"] is not None
+            else np.nan
+        ),
+        "DaviesBouldin": (
+            float(metrics["davies_bouldin"])
+            if metrics["davies_bouldin"] is not None
+            else np.nan
+        ),
+        "SmallestClusterPercentage": float(
+            metrics["min_cluster_percentage"]
+        ),
+        "LargestClusterPercentage": float(
+            metrics["max_cluster_percentage"]
+        ),
+        "NumberOfClusters": int(metrics["n_clusters"])
     }
 
 
@@ -1498,16 +1500,11 @@ def run_clustering(CONFIG):
         baseline_kmeans_metric_labels
     )
 
-    baseline_kmeans_sizes = cluster_size_statistics(
-        baseline_kmeans_metric_labels
-    )
-
     baseline_kmeans_row = {
         "Algorithm": "KMeans",
         "Configuration": "Baseline",
         "K": BASELINE_K,
-        **baseline_kmeans_metrics,
-        **baseline_kmeans_sizes
+        **baseline_kmeans_metrics
     }
 
     pd.DataFrame([baseline_kmeans_row]).to_csv(
@@ -1541,7 +1538,6 @@ def run_clustering(CONFIG):
         metric_labels = train_labels[metric_indices]
 
         metrics = evaluate_clustering(X_metric, metric_labels)
-        size_stats = cluster_size_statistics(metric_labels)
 
         kmeans_candidate_times.append({"K": int(k), "TrainingTimeSeconds": float(candidate_seconds)})
 
@@ -1549,8 +1545,7 @@ def run_clustering(CONFIG):
             "K": k,
             "TrainingTimeSeconds": float(candidate_seconds),
             "Inertia": float(model.inertia_),
-            **metrics,
-            **size_stats
+            **metrics
         })
 
     kmeans_optimization_df = pd.DataFrame(
@@ -1835,8 +1830,7 @@ def run_clustering(CONFIG):
         "Configuration": "Baseline",
         "Linkage": "ward",
         "K": BASELINE_K,
-        **evaluate_clustering(X_agg, agg_baseline_labels),
-        **cluster_size_statistics(agg_baseline_labels)
+        **evaluate_clustering(X_agg, agg_baseline_labels)
     }
 
     pd.DataFrame([agg_baseline_row]).to_csv(
@@ -1884,8 +1878,7 @@ def run_clustering(CONFIG):
                 "Linkage": linkage_method,
                 "K": k,
                 "TrainingTimeSeconds": float(candidate_seconds),
-                **evaluate_clustering(X_agg, labels),
-                **cluster_size_statistics(labels)
+                **evaluate_clustering(X_agg, labels)
             }
 
             raw_size_stats = cluster_size_statistics(raw_labels)
@@ -2048,10 +2041,6 @@ def run_clustering(CONFIG):
         gmm_baseline_metric_labels
     )
 
-    gmm_baseline_sizes = cluster_size_statistics(
-        gmm_baseline_metric_labels
-    )
-
     gmm_baseline_row = {
         "Algorithm": "GMM",
         "Configuration": "Baseline",
@@ -2060,8 +2049,7 @@ def run_clustering(CONFIG):
         "AIC": float(gmm_baseline.aic(X_metric)),
         "BIC": float(gmm_baseline.bic(X_metric)),
         "Converged": bool(gmm_baseline.converged_),
-        **gmm_baseline_metrics,
-        **gmm_baseline_sizes
+        **gmm_baseline_metrics
     }
 
     pd.DataFrame([gmm_baseline_row]).to_csv(
@@ -2111,10 +2099,6 @@ def run_clustering(CONFIG):
                     metric_labels
                 )
 
-                size_stats = cluster_size_statistics(
-                    metric_labels
-                )
-
                 gmm_candidate_times.append({
                     "Components": int(components),
                     "CovarianceType": str(covariance_type),
@@ -2129,8 +2113,7 @@ def run_clustering(CONFIG):
                     "BIC": float(model.bic(X_metric)),
                     "Converged": bool(model.converged_),
                     "Iterations": int(model.n_iter_),
-                    **metrics,
-                    **size_stats
+                    **metrics
                 }
 
                 row["ClusterSizeOK"] = check_cluster_balance(
@@ -2453,6 +2436,8 @@ def run_clustering(CONFIG):
     experiment_log_path = Path("outputs") / "experiments.csv"
 
     def prepare_log_metrics(row, extra_fields=None):
+        """Prepare metrics from either a dictionary or a pandas Series."""
+
         fields = [
             "Silhouette",
             "DaviesBouldin",
@@ -2464,22 +2449,26 @@ def run_clustering(CONFIG):
         if extra_fields:
             fields.extend(extra_fields)
 
+        # Baseline result rows are dictionaries, while optimized rows are
+        # commonly pandas Series. Support both formats.
+        available_fields = row.keys() if isinstance(row, dict) else row.index
+
         metrics = {}
 
         for field in fields:
-            if field not in row.index:
+            if field not in available_fields:
                 continue
 
             value = row[field]
 
             if pd.isna(value):
                 metrics[field] = None
-            elif isinstance(value, (np.integer,)):
-                metrics[field] = int(value)
-            elif isinstance(value, (np.floating,)):
-                metrics[field] = float(value)
-            elif isinstance(value, (np.bool_,)):
+            elif isinstance(value, (bool, np.bool_)):
                 metrics[field] = bool(value)
+            elif isinstance(value, (int, np.integer)):
+                metrics[field] = int(value)
+            elif isinstance(value, (float, np.floating)):
+                metrics[field] = float(value)
             else:
                 metrics[field] = value
 
