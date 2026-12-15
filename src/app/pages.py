@@ -190,7 +190,11 @@ def _prediction_page(task: str, ctx: AppContext) -> str:
     if saved:
         lines.append(f"Saved models: {', '.join(saved)}")
         lines.append(
-            f"Predict with: python main.py predict --task {task} --input booking.json"
+            "Predict in-app: run 'python main.py app --interactive', then type "
+            f"'predict {'adr' if task == 'regression' else 'cancellation'}'."
+        )
+        lines.append(
+            f"Predict via CLI: python main.py predict --task {task} --input booking.json"
         )
     else:
         lines.append("No saved model yet; train one before predicting.")

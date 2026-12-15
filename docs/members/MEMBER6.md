@@ -72,7 +72,8 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
 | Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
-| Infrastructure tests | Done | 59 tests pass (M1 schema/split/config/CLI + Member 5 metrics/tuning/consistency + M2 leakage/inference/CLI/app smoke + predict-selection + config-separation); re-verified 15 Dec |
+| Infrastructure tests | Done | 66 tests pass (M1 schema/split/config/CLI + Member 5 metrics/tuning/consistency + M2 leakage/inference/CLI/app smoke + predict-selection + config-separation + interactive in-app prediction); re-verified 15 Dec |
+| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. The interactive shell (`app --interactive`) also runs live ADR/IsCanceled predictions in-app via `predict adr` / `predict cancellation`, satisfying the §13 "enter booking information and obtain a prediction" action inside the interface. |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
 | `python main.py analyze` | Done | Implemented 29 Oct (due 30 Oct); writes schema + analysis summary and verifies the cancellation/status rule |
 | Progress-report assembly + contributions table | Done | LaTeX report at `docs/report/`; all six member sections (1–6) authored and wired into `report.tex`; contributions table rewritten to committed M1–M2 work. Member 4's section merged via PR #18. |
@@ -82,7 +83,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | M2 CLI commands (`train`/`tune`/`evaluate`/`predict`) | Done | `src/app/commands.py` dispatches to the task modules and `src/inference/loader.py`; `cluster` runs Member 4's `run_clustering(config)`. Regression is now wired (Member 2's 4 ADR models); classification + regression both run train→evaluate→predict end to end. Added to `main.py`. |
 | Clustering config separation | Done (15 Dec) | Clustering-specific config moved out of shared `config.yaml` into `src/clustering/clustering_config.yaml`; the module `__main__` and the `cluster` CLI merge it on top of the shared config (shared keys win). Covered by `tests/test_cli_m2.py`. Closed the last open `M1-fix-checklist.md` item. |
 | Submission ZIP builder + smoke test | Done (15 Dec) | `tools/make_submission.py` packs `HEAD` via `git archive` (so git-ignored models/pipelines/split arrays are absent), verifies no `*.joblib`/`*.pkl`/`*.npz` slipped in, stamps a manifest with repo URL + commit SHA, and runs a clean-extraction smoke test (import + pytest). Verified: 147 files, 0 excluded artifacts. |
-| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. `python main.py app`. |
+| M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. The interactive shell (`app --interactive`) also runs live ADR/IsCanceled predictions in-app via `predict adr` / `predict cancellation`, satisfying the §13 "enter booking information and obtain a prediction" action inside the interface. |
 | GitHub collaborators | Done | Five teammates have write access: `ahmadhatemm`, `zeno-night12`, `hendbadawy01`, `mariamnabil3`, `mhmdsaym300-ux` (confirmed 29 Oct) |
 | Team notification | Done | Issue [#2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2) announces the loader, split, and `analyze` CLI on `main` |
 | Working tree | Clean; all refs synced at `1c07ac9` | `origin/main` fast-forwarded to `feras` on 15 Dec; `feras`/`origin/feras`/`main`/`origin/main` all identical |
@@ -297,7 +298,7 @@ python main.py predict --task classification
 - App shell, navigation, and dataset information page are yours.
 - Read dataset facts from `outputs/analysis/dataset_summary.json`; do not recompute EDA on startup.
 - Expose all eight §13 minimum surfaces: dataset information, train-or-load, model comparison, tuning results, ADR prediction, cancellation prediction, clustering analysis, and the selected model with its evaluation information.
-- Prediction forms use the approved feature lists from task owners and load saved pipelines from `artifacts/`.
+- Prediction forms use the approved feature lists from task owners and load saved pipelines from `artifacts/`. The interactive shell (`app --interactive`) runs live ADR/IsCanceled predictions in-app (`predict adr` / `predict cancellation`) by loading a saved artifact; it never calls `fit`.
 - Comparison and tuning views read saved outputs; they do not retrain.
 - Task pages are supplied by Members 2–5 and integrated into your shell.
 
@@ -336,9 +337,9 @@ Report duty: write the data/split leakage controls for your own report section. 
 | `tests/test_inference.py` | Artifact round-trip; prediction shape; no retraining | Done |
 | `tests/test_cli.py` | `--help`, `analyze`, summary contents, missing config, invalid commands | Done |
 | `tests/test_cli_m2.py` | `train`/`tune`/`evaluate`/`predict`/`cluster` dispatch, error paths, exit codes | Done |
-| `tests/test_app_smoke.py` | App modules import and all eight pages render from saved outputs | Done |
+| `tests/test_app_smoke.py` | App modules import, all eight pages render from saved outputs, and the interactive shell returns a live in-app prediction | Done |
 
-Current result: **59 tests pass** (`python -m pytest`).
+Current result: **66 tests pass** (`python -m pytest`).
 
 ### 6.2 Quality rules
 
@@ -460,7 +461,7 @@ Do not silently drop duplicates or invalid ADR rows. Report them; Member 1 owns 
 - [x] Comparison and tuning views read saved outputs
 - [x] App loads artifacts and predicts without retraining
 - [x] App/CLI smoke tests pass
-- [x] `pytest` passes (59 tests)
+- [x] `pytest` passes (66 tests)
 - [x] README has exact commands and artifact-generation instructions
 - [x] README includes GitHub URL and submitted commit SHA (SHA read from `git rev-parse HEAD` at freeze)
 - [x] ZIP excludes trained models and fitted pipelines (`tools/make_submission.py`)

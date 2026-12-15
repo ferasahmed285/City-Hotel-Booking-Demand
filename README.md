@@ -161,6 +161,11 @@ python main.py app --page comparison
 
 # Interactive page selection (requires a terminal)
 python main.py app --interactive
+
+# In the interactive shell, type a page name, or enter booking information
+# and get a live prediction without retraining:
+#   predict adr            -> prompts for fields, prints an ADR prediction
+#   predict cancellation   -> prompts for fields, prints an IsCanceled prediction
 ```
 
 ## Use the shared split

@@ -310,6 +310,52 @@ def _models_to_evaluate(task: str, model: str, models_dir: Path) -> list[str]:
 # --------------------------------------------------------------------------- #
 # predict (real-time inference)
 # --------------------------------------------------------------------------- #
+class PredictionError(Exception):
+    """Raised when a prediction cannot be produced (no artifact, bad input)."""
+
+
+def predict_records(
+    config: dict[str, Any],
+    *,
+    task: str,
+    records: list[dict[str, Any]],
+    model: str | None = None,
+) -> tuple[str, list[str]]:
+    """Load a saved artifact and predict on in-memory records. Never fits.
+
+    This is the shared core used by both the CLI ``predict`` command and the
+    application shell's interactive prediction. It loads a saved pipeline,
+    fills any missing contracted features, runs inference, and returns
+    ``(target_name, rendered_labels)``. It never calls ``fit``.
+
+    Raises
+    ------
+    PredictionError
+        If no saved artifact exists for the task/model, or the task is unknown.
+    """
+
+    task_name = normalize_task(task)
+    models_dir = _artifacts_dir(config) / "models"
+    stem = _pick_predict_artifact(task_name, model, models_dir)
+    if stem is None:
+        raise PredictionError(
+            f"No saved {task_name} artifact to predict with in {models_dir}. "
+            f"Train one first: python main.py train --task {task_name} --model <name>"
+        )
+
+    bundle = load_artifacts([stem], artifacts_dir=models_dir, strict=True)
+    pipeline = bundle.get(stem)
+    sidecar = load_sidecar(models_dir / f"{stem}.joblib")
+
+    filled = _fill_missing_features(records, sidecar)
+    preds = predict_with_artifact(
+        pipeline, filled, config=config, apply_feature_engineering=False
+    )
+    target = sidecar.get("target", task_name)
+    labels = [_label(task_name, value) for value in preds.tolist()]
+    return target, labels
+
+
 def run_predict(
     config: dict[str, Any],
     *,
@@ -325,31 +371,24 @@ def run_predict(
     except ValueError as exc:
         return _err(str(exc))
 
-    artifacts_dir = _artifacts_dir(config)
-    models_dir = artifacts_dir / "models"
+    # Resolve records before loading the model so input errors are reported first.
+    models_dir = _artifacts_dir(config) / "models"
     stem = _pick_predict_artifact(task_name, model, models_dir)
-    if stem is None:
-        return _err(
-            f"No saved {task_name} artifact to predict with in {models_dir}. "
-            f"Train one first: python main.py train --task {task_name} --model <name>"
-        )
-
-    bundle = load_artifacts([stem], artifacts_dir=models_dir, strict=True)
-    pipeline = bundle.get(stem)
-    sidecar = load_sidecar(models_dir / f"{stem}.joblib")
-
+    sidecar = (
+        load_sidecar(models_dir / f"{stem}.joblib") if stem is not None else {}
+    )
     records = _read_records(input_path, values, sidecar)
     if records is None:
         return 1
 
-    records = _fill_missing_features(records, sidecar)
+    try:
+        target, labels = predict_records(
+            config, task=task_name, records=records, model=model
+        )
+    except PredictionError as exc:
+        return _err(str(exc))
 
-    preds = predict_with_artifact(
-        pipeline, records, config=config, apply_feature_engineering=False
-    )
-    target = sidecar.get("target", task_name)
-    for i, value in enumerate(preds.tolist()):
-        label = _label(task_name, value)
+    for i, label in enumerate(labels):
         print(f"[{i}] {target} prediction: {label}")
     return 0
 
