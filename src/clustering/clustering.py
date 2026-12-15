@@ -2893,21 +2893,26 @@ if __name__ == "__main__":
 
     BASE_DIR = Path(__file__).resolve().parents[2]
     CONFIG_FILE = BASE_DIR / "config.yaml"
+    CLUSTER_CONFIG_FILE = BASE_DIR / "src" / "clustering" / "clustering_config.yaml"
 
-    if not CONFIG_FILE.exists():
-        raise FileNotFoundError(
-            f"Configuration file not found: {CONFIG_FILE}"
-        )
+    for required in (CONFIG_FILE, CLUSTER_CONFIG_FILE):
+        if not required.exists():
+            raise FileNotFoundError(
+                f"Configuration file not found: {required}"
+            )
 
-    with open(
-        CONFIG_FILE,
-        "r",
-        encoding="utf-8"
-    ) as file:
-
+    with open(CONFIG_FILE, "r", encoding="utf-8") as file:
         CONFIG = yaml.safe_load(file)
 
-    result = run_clustering(CONFIG)
+    # Clustering's task settings were moved out of the shared config into
+    # clustering_config.yaml; merge them in, with the shared config winning.
+    with open(CLUSTER_CONFIG_FILE, "r", encoding="utf-8") as file:
+        CLUSTER_CONFIG = yaml.safe_load(file) or {}
+
+    MERGED = dict(CLUSTER_CONFIG)
+    MERGED.update(CONFIG)
+
+    result = run_clustering(MERGED)
 
     print("\nClustering run completed.")
     print("Output directory:", result["output_dir"])

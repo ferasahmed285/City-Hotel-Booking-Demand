@@ -52,10 +52,10 @@ and review notes in this repository.
 - [x] `git rm --cached` the force-added clustering outputs; keep generated files on disk only. (done by Member 6)
 - [x] Restore the shared `config.yaml` identity (name, remove `member`/`milestone`/`data_file` rebrand; keep `tuning`). (done by Member 6; clustering sections retained so `clustering.py` keeps running)
 - [x] Revert the `.gitignore` override that un-ignored `outputs/clustering_results/*`. (done by Member 6)
-- [ ] **Member 4:** move the clustering-specific sections out of the shared `config.yaml` into a clustering-scoped config (e.g. `src/clustering/clustering_config.yaml`) and point `clustering.py` at it. (still open — `kmeans`/`gmm`/`dendrogram`/`feature_decisions`/etc. remain in the shared file)
+- [x] **Member 4 / Member 6:** move the clustering-specific sections out of the shared `config.yaml` into a clustering-scoped config. Done 5 Nov (Member 6): sections moved to `src/clustering/clustering_config.yaml`; the module `__main__` and the `cluster` CLI command merge it on top of the shared config (shared keys win). Shared `config.yaml` now holds only `project`/`data`/`split`/`paths`/`tuning`; covered by `tests/test_cli_m2.py`.
 - [x] **Member 4 (PRs #11/#12):** re-point `src/clustering/clustering.py` at `load_h2` (+ `load_split`); apply any row filtering after loading/splitting and document it. Now loads the full 79,330 rows, filters after the split, and maps the shared split onto cleaned positions.
 - [x] **Member 4 (PRs #11/#12):** stop writing generated outputs into Git; outputs land under `outputs/clustering/run_*/` with a `summary.json` manifest and are git-ignored.
-- [ ] Member 3 reviews the clustering fix (review ring 3 → 4) before re-merge. (PRs #11/#12 are already merged to `main`; a retrospective review is still worth recording.)
+- [x] Member 3 reviews the clustering fix (review ring 3 → 4) before re-merge. Recorded retrospectively 5 Nov in `docs/reviews/2026-11-05-clustering-fix-retrospective.md` (PRs #11/#12/#13 were already merged; the review history is now complete).
 
 ## Member 2 — Regression (shared-split reconciliation)
 
@@ -69,10 +69,10 @@ and review notes in this repository.
 
 ## Member 6 — Infrastructure / quality
 
-- [ ] Review Member 1's pull request when it opens (review ring 6 → 1).
+- [x] Review Member 1's pull request (review ring 6 → 1). Member 1's work is already merged to `main` (preprocessing/PCA/LDA pipeline and the serialized inference artifacts; `docs/report/sections/member1.tex` authored), so the pre-merge review slot is moot; no open PR remains.
 - [x] Re-verify repo hygiene after Member 4's cleanup: no root `H2.csv`, no force-added outputs, shared `config.yaml` intact, `pytest` green. (re-verified 3 Nov after PRs #11/#12: no tracked clustering outputs, `outputs/*`/`artifacts/*` git-ignored, 51 tests pass)
 - [x] Build the M2 interface deliverables: `train`/`tune`/`evaluate`/`predict`/`cluster` CLI commands and the application shell (`src/app/`, `main.py`). (commit `a79146d`; real-time `predict` from saved artifacts; dependency-free app shell renders the eight §13 surfaces)
-- [ ] Collect the pending report sections into `docs/report/` and update the contributions table.
+- [x] Collect the pending report sections into `docs/report/` and update the contributions table. Members 1/2/3/5/6 sections authored and wired into `report.tex`; contributions table rewritten to committed M1–M2 work; only `sections/member4.tex` remains a placeholder (Member 4 to author).
 - [ ] (Scheduled 5 Nov) Build the submission ZIP excluding trained models/fitted pipelines; run the clean-extraction smoke test.
 
 ## Cross-cutting / process

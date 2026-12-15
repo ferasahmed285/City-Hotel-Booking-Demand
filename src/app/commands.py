@@ -477,15 +477,44 @@ def run_cluster(config: dict[str, Any], *, algorithm: str) -> int:
             "paths.output_dir: outputs/clustering."
         )
 
+    try:
+        cluster_config = _merge_clustering_config(config)
+    except FileNotFoundError as exc:
+        return _err(str(exc))
+
     print(
         f"Running the clustering comparison (KMeans, Agglomerative, GMM); "
         f"'{algo}' is the selection focus. This fits on the shared split's data."
     )
-    result = run_clustering(config)
+    result = run_clustering(cluster_config)
     print("\nClustering run completed.")
     print(f"Output directory: {result['output_dir']}")
     print(f"Models directory: {result['models_dir']}")
     print(f"Manifest:         {result['summary_path']}")
     print(f"Fixed K:          {result['fixed_k']}")
     return 0
+
+
+def _merge_clustering_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Return the shared config merged with the clustering-scoped settings.
+
+    Clustering's task settings live in ``src/clustering/clustering_config.yaml``
+    (moved out of the shared ``config.yaml``). The pipeline needs one dict with
+    both the shared contract (``project``/``data``/``split``/``paths``) and the
+    clustering sections, so this overlays the clustering file on top of the
+    shared config. Shared keys win on conflict.
+    """
+
+    import yaml
+
+    cluster_path = project_root() / "src" / "clustering" / "clustering_config.yaml"
+    if not cluster_path.exists():
+        raise FileNotFoundError(
+            f"Clustering config not found: {cluster_path}. "
+            "It holds the clustering-specific sections moved out of config.yaml."
+        )
+    cluster_sections = yaml.safe_load(cluster_path.read_text(encoding="utf-8")) or {}
+    merged = dict(cluster_sections)
+    merged.update(config)  # shared config wins for any shared key
+    return merged
 

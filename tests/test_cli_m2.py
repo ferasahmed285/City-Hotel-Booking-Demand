@@ -86,6 +86,39 @@ def test_cluster_unknown_algorithm_exits_nonzero(
     assert "Unknown clustering algorithm" in capsys.readouterr().err
 
 
+def test_shared_config_has_no_clustering_sections() -> None:
+    """The shared config holds only the cross-task contract, not clustering."""
+
+    shared = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    clustering_only = {
+        "random", "cleaning", "feature_engineering", "features",
+        "preprocessing", "outliers", "analysis", "plots", "kmeans",
+        "stability", "gmm", "dendrogram", "feature_decisions",
+    }
+    assert clustering_only.isdisjoint(shared.keys())
+    # The cross-task contract stays in the shared file.
+    for key in ("project", "data", "split", "paths"):
+        assert key in shared
+
+
+def test_merge_clustering_config_restores_all_sections() -> None:
+    """Merging the clustering-scoped file yields every section the pipeline needs."""
+
+    from src.app.commands import _merge_clustering_config
+
+    shared = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    merged = _merge_clustering_config(shared)
+    required = [
+        "project", "data", "split", "paths", "random", "cleaning",
+        "feature_engineering", "features", "preprocessing", "outliers",
+        "analysis", "plots", "kmeans", "stability", "feature_decisions",
+        "gmm", "dendrogram",
+    ]
+    assert [s for s in required if s not in merged] == []
+    # Shared keys win: output_dir comes from the shared contract.
+    assert merged["paths"]["output_dir"] == shared["paths"]["output_dir"]
+
+
 @pytest.mark.skipif(not SPLIT_PATH.exists(), reason="shared split not built")
 def test_predict_round_trip_with_saved_artifact(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
