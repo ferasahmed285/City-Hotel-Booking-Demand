@@ -11,12 +11,26 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+import json
+
 from src.app.artifacts import load_sidecar, save_trained_artifact
+from src.app.commands import _pick_predict_artifact
 from src.inference.loader import (
     load_artifacts,
     predict_with_artifact,
     save_artifact,
 )
+
+
+def _stub_artifact(models_dir: Path, stem: str, *, selected: bool = False) -> None:
+    """Write a placeholder .joblib and its sidecar for selection-logic tests."""
+
+    models_dir.mkdir(parents=True, exist_ok=True)
+    (models_dir / f"{stem}.joblib").write_bytes(b"stub")
+    sidecar = {"name": stem}
+    if selected:
+        sidecar["selected"] = True
+    (models_dir / f"{stem}.json").write_text(json.dumps(sidecar), encoding="utf-8")
 
 
 def _fit_toy_pipeline() -> Pipeline:
@@ -76,3 +90,35 @@ def test_predict_does_not_refit(tmp_path: Path) -> None:
 def test_missing_artifact_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_artifacts(["nope"], artifacts_dir=tmp_path, strict=True)
+
+
+def test_pick_predict_artifact_honors_explicit_model(tmp_path: Path) -> None:
+    _stub_artifact(tmp_path, "classification_knn")
+    _stub_artifact(tmp_path, "classification_random_forest")
+    assert (
+        _pick_predict_artifact("classification", "KNN", tmp_path)
+        == "classification_knn"
+    )
+
+
+def test_pick_predict_artifact_none_when_no_models(tmp_path: Path) -> None:
+    assert _pick_predict_artifact("classification", None, tmp_path) is None
+    assert _pick_predict_artifact("classification", "KNN", tmp_path) is None
+
+
+def test_pick_predict_artifact_prefers_selected_sidecar(tmp_path: Path) -> None:
+    _stub_artifact(tmp_path, "regression_ridge")
+    _stub_artifact(tmp_path, "regression_random_forest", selected=True)
+    assert (
+        _pick_predict_artifact("regression", None, tmp_path)
+        == "regression_random_forest"
+    )
+
+
+def test_pick_predict_artifact_falls_back_to_tuned(tmp_path: Path) -> None:
+    _stub_artifact(tmp_path, "regression_ridge")
+    _stub_artifact(tmp_path, "regression_random_forest_tuned")
+    assert (
+        _pick_predict_artifact("regression", None, tmp_path)
+        == "regression_random_forest_tuned"
+    )
