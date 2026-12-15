@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.analysis.eda_plots import generate_eda_plots
 from src.data.split import make_split
 from src.features.dimensionality import (
     compare_original_pca_lda,
@@ -154,3 +155,11 @@ def test_measure_duplicate_overlap_counts_exact_cross_split_matches() -> None:
     assert audit["exact_duplicate_rows"] >= 2
     assert audit["validation_rows_matching_train"] >= 0
     assert audit["test_rows_matching_train"] >= 0
+
+
+def test_generate_eda_plots_writes_expected_pngs(tmp_path) -> None:
+    df = _sample_h2_frame(20)
+    paths = generate_eda_plots(df, figures_dir=tmp_path)
+    assert len(paths) == 4
+    for path in paths:
+        assert path.exists() and path.stat().st_size > 0
