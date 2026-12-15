@@ -290,6 +290,23 @@ is read from `git rev-parse HEAD` on the submitted branch rather than embedded
 here. Trained models and fitted pipelines are excluded from the submission
 archive; they are generated locally and kept for the live discussion.
 
+### Build the submission archive
+
+```bash
+python tools/make_submission.py
+```
+
+This packs the tracked tree at `HEAD` via `git archive`, so everything
+`.gitignore` excludes (trained models `*.joblib`, fitted pipelines `*.pkl`,
+split arrays `*.npz`, caches, `.venv`) is already absent. It then verifies no
+excluded file slipped in, writes a `SUBMISSION_MANIFEST.txt` recording the
+repository URL and commit SHA, and runs a clean-extraction smoke test: it
+unpacks the ZIP into a throwaway directory, imports `main.py`, and runs the
+test suite. The archive lands in `dist/submission_<short-sha>.zip` (git-ignored).
+
+Options: `--no-smoke-test` (build only), `--allow-dirty` (build from `HEAD`
+with an unclean working tree), `--output <dir>` (change the output directory).
+
 ## Classification M2 experiments and inference
 
 Tune the four classification pipelines with stratified three-fold CV on the

@@ -73,7 +73,7 @@ and review notes in this repository.
 - [x] Re-verify repo hygiene after Member 4's cleanup: no root `H2.csv`, no force-added outputs, shared `config.yaml` intact, `pytest` green. (re-verified 3 Nov after PRs #11/#12: no tracked clustering outputs, `outputs/*`/`artifacts/*` git-ignored, 51 tests pass)
 - [x] Build the M2 interface deliverables: `train`/`tune`/`evaluate`/`predict`/`cluster` CLI commands and the application shell (`src/app/`, `main.py`). (commit `a79146d`; real-time `predict` from saved artifacts; dependency-free app shell renders the eight §13 surfaces)
 - [x] Collect the pending report sections into `docs/report/` and update the contributions table. Members 1/2/3/5/6 sections authored and wired into `report.tex`; contributions table rewritten to committed M1–M2 work; only `sections/member4.tex` remains a placeholder (Member 4 to author).
-- [ ] (Scheduled 5 Nov) Build the submission ZIP excluding trained models/fitted pipelines; run the clean-extraction smoke test.
+- [x] (Scheduled 5 Nov) Build the submission ZIP excluding trained models/fitted pipelines; run the clean-extraction smoke test. Tooling added: `python tools/make_submission.py` packs `HEAD` via `git archive` (so `.gitignore`'d models/pipelines/split arrays are absent), verifies no `*.joblib`/`*.pkl`/`*.npz` slipped in, stamps a manifest with the repo URL + commit SHA, and smoke-tests a clean extraction (import + pytest). Verified: 147 files, no excluded artifacts, 58 passed / 1 skipped (the skipped test needs the regenerated split, correctly absent from the archive).
 
 ## Cross-cutting / process
 
