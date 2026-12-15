@@ -100,7 +100,7 @@ def get_train_validation_xy(
     """Return (X_train, y_train, X_validation, y_validation). No test rows."""
 
     X, y = _xy(frame, task)
-    
+
     tr = _clean_idx(frame, split.train_idx, task, train=True)
     va = _clean_idx(frame, split.validation_idx, task, train=False)
     return X.iloc[tr], y.iloc[tr], X.iloc[va], y.iloc[va]

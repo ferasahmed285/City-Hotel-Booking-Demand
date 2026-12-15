@@ -556,4 +556,3 @@ def _merge_clustering_config(config: dict[str, Any]) -> dict[str, Any]:
     merged = dict(cluster_sections)
     merged.update(config)  # shared config wins for any shared key
     return merged
-
