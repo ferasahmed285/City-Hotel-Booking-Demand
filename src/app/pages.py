@@ -37,15 +37,30 @@ def _read_csv_rows(path: Path, limit: int = 20) -> list[dict[str, str]]:
     return rows[:limit]
 
 
+def _fmt(value: Any) -> str:
+    """Render a cell: round float-looking values to 4 decimals, pass others through."""
+
+    text = str(value)
+    try:
+        number = float(text)
+    except (TypeError, ValueError):
+        return text
+    # Keep integers and empty cells readable; round only real decimals.
+    if text.strip() == "" or number.is_integer():
+        return text
+    return f"{number:.4f}"
+
+
 def _table(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return "(no rows)"
     headers = list(rows[0].keys())
-    widths = {h: max(len(h), *(len(str(r.get(h, ""))) for r in rows)) for h in headers}
+    cells = [{h: _fmt(r.get(h, "")) for h in headers} for r in rows]
+    widths = {h: max(len(h), *(len(cells_row[h]) for cells_row in cells)) for h in headers}
     line = "  ".join(h.ljust(widths[h]) for h in headers)
     sep = "  ".join("-" * widths[h] for h in headers)
     body = [
-        "  ".join(str(r.get(h, "")).ljust(widths[h]) for h in headers) for r in rows
+        "  ".join(cells_row[h].ljust(widths[h]) for h in headers) for cells_row in cells
     ]
     return "\n".join([line, sep, *body])
 
@@ -255,7 +270,7 @@ def page_selected_model(ctx: AppContext) -> str:
             )[0]
             lines.append(
                 f"\n{task}: selected {best.get('artifact')} "
-                f"({key}={best.get(key)})"
+                f"({key}={_fmt(best.get(key))})"
             )
         except (ValueError, IndexError):
             lines.append(f"\n{task}: metrics present but {key!r} missing")
