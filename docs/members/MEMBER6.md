@@ -252,7 +252,7 @@ Rules:
 
 - **One split for all tasks.** Everyone uses the same indices.
 - Default: 70/15/15, random, seed 42. Confirm the ratio with the team.
-- `config.yaml` `split.strategy` must be `random` or `stratified`. Stratified requires `split.stratify`; random requires it to be null.
+- `config.yaml` `split.strategy` must be `random`, `stratified`, or `grouped`. Stratified requires `split.stratify`; random requires it to be null; grouped keys on a full-row hash so duplicate bookings never straddle the split (removes exact-duplicate leakage, see `docs/reviews/2026-12-15-duplicate-leakage.md`).
 - If stratification by `IsCanceled` is requested, apply it **once** and document it. Never create per-task splits.
 - Persist `train_idx`, `validation_idx`, and `test_idx` to `artifacts/splits/split_seed42.npz`.
 - Persist metadata to `artifacts/splits/split_seed42.json`: seed, fractions, row count, data SHA-256, strategy, creation time, and commit SHA when supplied (`null` for a local run from an uncommitted tree).
@@ -315,6 +315,7 @@ You do not decide which features are safe for each task — Members 2–4 and Me
 | Target proxy in features or forms | Block `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate` by default; any exception needs the task owner's written justification | `test_no_target_fields` |
 | Tuning on the test set | `tune` uses train/validation only | `test_tune_uses_train_val` |
 | Clustering uses supervised labels | Pass features only; no target to the clustering module | `test_clustering_no_target` |
+| Exact-duplicate rows leak across train/test | Group-aware split (`strategy: grouped`) keys on a full-row hash so duplicate bookings share one part; brings cross-split overlap to 0% | `test_grouped_split_removes_cross_split_duplicates` |
 | Training/inference preprocessing mismatch | One pipeline artifact + sidecar metadata | `test_artifact_roundtrip` |
 | App retrains on startup | Load only; smoke test with saved artifacts | `test_app_loads_artifacts` |
 
@@ -339,7 +340,7 @@ Report duty: write the data/split leakage controls for your own report section. 
 | `tests/test_cli_m2.py` | `train`/`tune`/`evaluate`/`predict`/`cluster` dispatch, error paths, exit codes | Done |
 | `tests/test_app_smoke.py` | App modules import, all eight pages render from saved outputs, and the interactive shell returns a live in-app prediction | Done |
 
-Current result: **66 tests pass** (`python -m pytest`).
+Current result: **71 tests pass** (`python -m pytest`).
 
 ### 6.2 Quality rules
 

@@ -73,12 +73,20 @@ def make_split(
     test_fraction: float = DEFAULT_TEST_FRACTION,
     seed: int = DEFAULT_SEED,
     stratify: pd.Series | np.ndarray | None = None,
+    groups: pd.Series | np.ndarray | None = None,
 ) -> Split:
     """Create one deterministic split.
 
     The default is a 70/15/15 random split with seed 42. If ``stratify`` is
     supplied, the split preserves the class proportions of those labels. The
     indices are sorted before being returned, but their assignment is random.
+
+    If ``groups`` is supplied, the split is *group-aware*: every row sharing a
+    group label is assigned to the same part, so no group straddles
+    train/validation/test. Passing one label per distinct booking (for example
+    a full-row hash) keeps identical duplicate rows together and removes
+    exact-duplicate leakage across the split. ``groups`` and ``stratify`` cannot
+    be combined.
     """
 
     _validate_fractions(train_fraction, validation_fraction, test_fraction)
@@ -88,8 +96,23 @@ def make_split(
         raise ValueError("n_rows must be at least 3")
     if not isinstance(seed, (int, np.integer)) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
+    if groups is not None and stratify is not None:
+        raise ValueError("groups and stratify cannot be combined")
 
-    if stratify is not None:
+    if groups is not None:
+        group_labels = np.asarray(groups)
+        if group_labels.ndim != 1 or group_labels.shape[0] != n_rows:
+            raise ValueError("groups must be a 1-D array-like of length n_rows")
+        train_idx, validation_idx, test_idx = _grouped_indices(
+            n_rows,
+            train_fraction,
+            validation_fraction,
+            test_fraction,
+            int(seed),
+            group_labels,
+        )
+        strategy = "grouped"
+    elif stratify is not None:
         labels = np.asarray(stratify)
         if labels.ndim != 1 or labels.shape[0] != n_rows:
             raise ValueError("stratify must be a 1-D array-like of length n_rows")
@@ -284,6 +307,56 @@ def _validate_fractions(
         raise ValueError(
             "train_fraction + validation_fraction + test_fraction must equal 1.0"
         )
+
+
+def _grouped_indices(
+    n_rows: int,
+    train_fraction: float,
+    validation_fraction: float,
+    test_fraction: float,
+    seed: int,
+    groups: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Assign whole groups to train/validation/test so none straddles a split.
+
+    Distinct group labels are shuffled deterministically and partitioned by the
+    fractions; every row is then placed in the part its group was assigned to.
+    Because all rows sharing a label (for example all copies of a duplicate
+    booking) carry the same group, they land together and cannot leak across
+    the split.
+    """
+
+    unique_groups, inverse = np.unique(groups, return_inverse=True)
+    n_groups = unique_groups.size
+    if n_groups < 3:
+        raise ValueError(
+            f"grouped split needs at least 3 distinct groups, got {n_groups}"
+        )
+
+    rng = np.random.default_rng(seed)
+    permutation = rng.permutation(n_groups)
+    n_train = max(1, int(train_fraction * n_groups))
+    n_validation = max(1, int(validation_fraction * n_groups))
+    if n_train + n_validation >= n_groups:
+        raise ValueError(
+            "Split fractions leave no groups for the test set; "
+            "use more distinct groups or different fractions"
+        )
+
+    train_groups = permutation[:n_train]
+    validation_groups = permutation[n_train : n_train + n_validation]
+    test_groups = permutation[n_train + n_validation :]
+
+    assignment = np.empty(n_groups, dtype=np.int8)
+    assignment[train_groups] = 0
+    assignment[validation_groups] = 1
+    assignment[test_groups] = 2
+
+    row_assignment = assignment[inverse]
+    train_idx = np.sort(np.nonzero(row_assignment == 0)[0])
+    validation_idx = np.sort(np.nonzero(row_assignment == 1)[0])
+    test_idx = np.sort(np.nonzero(row_assignment == 2)[0])
+    return train_idx, validation_idx, test_idx
 
 
 def _stratified_indices(
