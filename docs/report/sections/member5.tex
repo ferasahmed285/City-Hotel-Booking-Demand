@@ -1,15 +1,153 @@
+
 \section{Evaluation, tuning, comparison, and leakage audit (Member~5)}
 \label{sec:member5}
 
-\emph{Author: Member~5 (Evaluation, tuning, comparison, leakage audit).
-\textbf{Placeholder --- not yet authored.} Replace this file with the real
-section.}
+\emph{Author: Member~5 (Evaluation, tuning, comparison, and leakage audit).}
 
-\paragraph{To cover for Milestone~1.} The shared metrics/evaluation module
-(regression, classification, clustering, and training-time logging); the
-cross-validation protocol and tuning-wrapper skeleton (with the rule that the
-final test set is never reused for selection); and the \emph{merged} preliminary
-leakage audit collecting each task owner's notes into one table.
+\subsection{Shared evaluation infrastructure}
 
-\inlinenote{This placeholder exists only so the assembled report compiles and
-shows the intended structure. It contains no results; do not cite it.}
+A shared evaluation module was implemented to provide reusable metrics
+for the three project tasks.
+
+For regression, the module calculates Mean Absolute Error (MAE),
+Mean Squared Error (MSE), Root Mean Squared Error (RMSE), and
+the coefficient of determination ($R^2$).
+
+For classification, it provides accuracy, precision, recall, F1-score,
+the confusion matrix, ROC-AUC, and average precision (PR-AUC).
+
+For clustering, it supports evaluation using the number of clusters,
+cluster-size distribution, Silhouette Score, and
+Davies--Bouldin Index.
+
+An experiment-logging utility was also implemented to record the task,
+model, experiment stage, evaluation metrics, execution time, and timestamp.
+This provides a consistent structure for tracking and comparing experiments.
+
+\subsection{Cross-validation and hyperparameter tuning}
+
+Reusable cross-validation and tuning utilities were implemented.
+
+The shared cross-validation helper supports:
+\begin{itemize}
+    \item Stratified K-Fold for classification.
+    \item K-Fold for regression.
+\end{itemize}
+
+The shared tuning wrapper supports supervised classification and
+regression workflows. It provides a reusable interface for searching
+hyperparameter configurations.
+
+The project also contains task-specific tuning implementations.
+Regression uses its own GridSearchCV and K-Fold configuration,
+while classification uses RandomizedSearchCV with Stratified K-Fold.
+These implementations are independent of the shared tuning wrapper.
+
+Clustering does not use conventional cross-validation because it is
+an unsupervised task without a target variable. Instead, its evaluation
+uses cluster-quality metrics, comparisons across different values of
+$K$, and stability analysis.
+
+The evaluation protocol distinguishes training, validation, and test
+data. Model selection and hyperparameter tuning should use training
+and validation data; the final test set is reserved for final evaluation
+rather than repeated model selection.
+
+\subsection{Model evaluation and comparison}
+
+The final supervised-model results were reviewed using the test
+metrics supplied by the respective task owners.
+
+For regression, the tuned Gradient Boosting model achieved an RMSE
+of approximately 13.63 and an $R^2$ of approximately 0.877.
+The tuned Random Forest achieved the lowest reported MAE,
+approximately 6.12. These results show that the best model depends
+on the metric used for comparison.
+
+For classification, the selected tuned Random Forest achieved:
+\begin{itemize}
+    \item Accuracy: 0.8529
+    \item Precision: 0.8436
+    \item Recall: 0.7948
+    \item F1-score: 0.8185
+    \item ROC-AUC: 0.9389
+    \item Average Precision: 0.9279
+\end{itemize}
+
+For clustering, the selected K-Means solution used $K=4$ and
+achieved a Silhouette Score of approximately 0.196 and a
+Davies--Bouldin Index of approximately 1.805.
+Its stability analysis reported a mean Adjusted Rand Index
+of approximately 0.99996.
+
+The choice of $K=4$ was a project decision rather than the
+automatic optimum of every clustering metric. The clustering
+comparison also considered cluster-size distribution and stability,
+since a high clustering score alone does not guarantee useful
+or balanced groups.
+
+\subsection{Data leakage audit}
+
+A consolidated leakage audit was prepared using the preprocessing
+and task-owner documentation, together with an inspection of the
+project source code.
+
+The audit examined the following areas:
+\begin{itemize}
+    \item Whether features are available at the prediction time.
+    \item Whether target-derived or post-outcome variables are included.
+    \item Whether preprocessing and feature selection are fitted using
+    training data only.
+    \item Whether validation data is used for model selection and the
+    test set is kept separate from that process.
+    \item Whether duplicate records may overlap across data partitions.
+\end{itemize}
+
+For the cancellation-classification task, reservation-status fields
+and other post-booking information were excluded because they could
+reveal information unavailable at prediction time.
+
+For ADR regression, the task owner confirmed that
+\texttt{RequiredCarParkingSpaces},
+\texttt{TotalOfSpecialRequests}, and \texttt{Agent} were intentionally
+included as booking-time features. Their availability was based on
+the owner's documented assumptions.
+
+For clustering, ADR was intentionally included as part of the
+price-aware segmentation objective. This was treated as a design
+decision rather than target leakage for the cancellation task.
+
+The audit also identified duplicate-record concerns. The project
+documentation reports 25,902 exact duplicate rows, and the regression
+owner reported substantial overlap in feature vectors between
+training and validation data. The shared split checks partition
+indices, but this alone does not establish whether identical records
+occur across partitions.
+
+Consequently, exact full-row overlap across the train, validation,
+and test partitions remains a point requiring confirmation.
+Identical records should not automatically be removed without
+considering whether they represent distinct bookings.
+
+The audit distinguishes confirmed implementation findings,
+owner-provided explanations, and issues that still require
+independent verification. It is documented in
+\texttt{docs/leakage\_audit.md}.
+
+\subsection{Testing and verification}
+
+The evaluation and tuning utilities were checked using automated
+tests. Additional consistency tests compare the implemented metrics
+against expected scikit-learn results and verify clustering metric
+consistency.
+
+The complete project test suite was executed successfully:
+
+\begin{center}
+\textbf{34 tests passed in 21.82 seconds.}
+\end{center}
+
+This verifies that the tested project components pass the current
+automated test suite. It does not independently establish the
+absence of all possible data leakage or guarantee the correctness
+of every reported experimental result.
