@@ -23,7 +23,7 @@ data:
   classification_target: IsCanceled
 
 split:
-  strategy: random
+  strategy: grouped   # group-aware on a full-row hash: removes exact-duplicate train/test leakage
   train_fraction: 0.70
   validation_fraction: 0.15
   test_fraction: 0.15

@@ -71,7 +71,7 @@ You do **not** own the regression, classification, clustering, EDA, feature-list
 | `requirements.txt` | Done | Pinned: pandas 3.1.0, numpy 2.5.4, scikit-learn 1.9.1, PyYAML 6.0.3, joblib 1.6.0, pytest 9.2.0 |
 | `README.md` | Done | Setup, bootstrap, split usage, tests, layout, reproducibility, and a Milestone 1 submission section (repo URL plus `git rev-parse HEAD` SHA guidance) |
 | H2 loader + schema check | Done | `src/data/load.py`; report at `outputs/analysis/dataset_summary.json`; implemented 29 Oct (due 27 Oct) |
-| Shared split | Done | `src/data/split.py`; 55,531/11,899/11,900; seed 42; data SHA-256 recorded; merged to `main` 29 Oct |
+| Shared split | Done | `src/data/split.py`; grouped (group-aware on full-row hash), 55,243/11,735/12,352; seed 42; 0% cross-split duplicate overlap; data SHA-256 recorded. Switched from random to grouped 15 Dec to remove exact-duplicate leakage; task owners must re-run (see `docs/reviews/2026-12-15-duplicate-leakage.md`). |
 | Infrastructure tests | Done | 66 tests pass (M1 schema/split/config/CLI + Member 5 metrics/tuning/consistency + M2 leakage/inference/CLI/app smoke + predict-selection + config-separation + interactive in-app prediction); re-verified 15 Dec |
 | M2 app shell + pages | Done | `src/app/shell.py` + `pages.py`; dependency-free; renders all eight §13 surfaces from `outputs/*` and `artifacts/`; no retraining on startup. Clustering page reads Member 4's `summary.json` manifest. The interactive shell (`app --interactive`) also runs live ADR/IsCanceled predictions in-app via `predict adr` / `predict cancellation`, satisfying the §13 "enter booking information and obtain a prediction" action inside the interface. |
 | Python environment | Done | `.venv` with Python 3.15.1 and pinned dependencies |
@@ -251,8 +251,8 @@ def assert_complete(split: Split) -> None: ...
 Rules:
 
 - **One split for all tasks.** Everyone uses the same indices.
-- Default: 70/15/15, random, seed 42. Confirm the ratio with the team.
-- `config.yaml` `split.strategy` must be `random`, `stratified`, or `grouped`. Stratified requires `split.stratify`; random requires it to be null; grouped keys on a full-row hash so duplicate bookings never straddle the split (removes exact-duplicate leakage, see `docs/reviews/2026-12-15-duplicate-leakage.md`).
+- Default: 70/15/15, **grouped** (group-aware on a full-row hash), seed 42. Grouped keeps every copy of a duplicate booking in one part, removing exact-duplicate train/test leakage (overlap 0%). `random` and `stratified` remain available via `split.strategy`.
+- `config.yaml` `split.strategy` must be `random`, `stratified`, or `grouped`. Stratified requires `split.stratify`; random requires it to be null; grouped keys on a full-row hash so duplicate bookings never straddle the split (see `docs/reviews/2026-12-15-duplicate-leakage.md`).
 - If stratification by `IsCanceled` is requested, apply it **once** and document it. Never create per-task splits.
 - Persist `train_idx`, `validation_idx`, and `test_idx` to `artifacts/splits/split_seed42.npz`.
 - Persist metadata to `artifacts/splits/split_seed42.json`: seed, fractions, row count, data SHA-256, strategy, creation time, and commit SHA when supplied (`null` for a local run from an uncommitted tree).

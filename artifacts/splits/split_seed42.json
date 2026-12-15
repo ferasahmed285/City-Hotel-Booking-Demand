@@ -5,11 +5,11 @@
   "validation_fraction": 0.15,
   "test_fraction": 0.15,
   "n_rows": 79330,
-  "train_size": 55531,
-  "validation_size": 11899,
-  "test_size": 11900,
-  "strategy": "random",
+  "train_size": 55243,
+  "validation_size": 11735,
+  "test_size": 12352,
+  "strategy": "grouped",
   "data_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
-  "commit": null,
-  "created_at": "2026-11-03T14:03:43.513925+00:00"
+  "commit": "b60504085fe48f87aa035b41316d1ef46f0baa83",
+  "created_at": "2026-12-15T21:46:37.813899+00:00"
 }

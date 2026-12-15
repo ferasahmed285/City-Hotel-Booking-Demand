@@ -47,21 +47,34 @@ Verified on H2 with `strategy: grouped`, seed 42:
 Covered by tests in `tests/test_split.py`
 (`test_grouped_split_*`).
 
-## Status / decision pending
+## Status / decision: adopted
 
-The capability is in place but **dormant**: `config.yaml` still has
-`strategy: random` and the committed `split_seed42.npz` is unchanged, because
-switching the shared split would invalidate every teammate's pinned seed-42
-results (regression, classification, clustering metrics and saved artifacts)
-three days before the 18 December discussion.
+The group-aware split is now the **active default**. `config.yaml` is set to
+`split.strategy: grouped` and the shared split has been regenerated:
 
-To adopt the leak-free split, the team must agree to regenerate and re-run:
-
-```bash
-# set split.strategy: grouped in config.yaml, then
-python -m src.data.prepare --commit <sha>
-# every task owner re-runs train/evaluate so results use the new split
+```
+Split: train=55,243, validation=11,735, test=12,352 (seed=42, strategy=grouped)
 ```
 
-Until then, the leakage is documented here and in the leakage audit, with the
-measured overlap numbers, so it is disclosed rather than hidden.
+Verified on the regenerated `artifacts/splits/split_seed42.npz`: cross-split
+exact-duplicate overlap is **0** (both test-in-train and validation-in-train).
+The full test suite (71 tests) passes against the new split.
+
+**Action required from every task owner (regression, classification,
+clustering):** regenerate the split and re-run your experiments so results and
+saved artifacts reflect the leak-free split:
+
+```bash
+python -m src.data.prepare --commit <sha>   # recreates split_seed42.npz locally
+# then re-run train/evaluate for your task
+```
+
+The split **indices** (`split_seed42.npz`) are git-ignored and regenerated
+locally from the committed config + metadata; the metadata
+(`split_seed42.json`, committed) records `strategy: grouped` with the new sizes.
+Reported seed-42 numbers produced before 15 December 2026 used the old random
+split (36.9% test/train duplicate overlap) and must be refreshed.
+
+The previous random split was backed up locally during the switch and then
+removed; it can be reproduced at any time by setting `split.strategy: random`
+and rerunning `prepare`.
