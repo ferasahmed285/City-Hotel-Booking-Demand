@@ -20,13 +20,13 @@ member in their own guide under \code{docs/members/}.
 Member 1 & Data, preprocessing, PCA/LDA & Preprocessing pipeline with leakage-safe feature engineering (fit on the training split only); PCA and LDA representation comparison for regression and classification on the shared split; serialized preprocessing/PCA/LDA pipelines under \code{src/inference} for the unified inference loader (Section~\ref{sec:member1}). \\
 Member 2 & Regression (ADR) & \code{src/regression/} (\code{features.py}, \code{models.py}, \code{cleaning.py}, \code{experiments.py}, \code{ablation.py}); baseline-vs-tuned experiments on the shared seed-42 split via \code{src.app.dataio}; post-split cleaning; results under \code{results/} (Section~\ref{sec:member2}). \\
 Member 3 & Classification (IsCanceled) & \code{src/classification/} baseline and tuned model comparison on the 21-field booking-time contract, leakage controls, and the one-time final test evaluation; protocol in \code{docs/members/MEMBER3\_CLASSIFICATION\_M2.md} (Section~\ref{sec:member3}). \\
-Member 4 & Clustering & Clustering pipeline (\code{src/clustering/clustering.py}) on the shared loader and split, per-run outputs with a \code{summary.json} manifest (KMeans/Agglomerative/GMM comparison). \emph{Report section pending} --- \code{sections/member4.tex} not yet authored. \\
+Member 4 & Clustering & Clustering pipeline (\code{src/clustering/clustering.py}) on the shared loader and split, per-run outputs with a \code{summary.json} manifest (KMeans/Agglomerative/GMM comparison); report section authored (Section~\ref{sec:member4}). \\
 Member 5 & Evaluation, tuning, comparison, leakage audit & Shared evaluation module (\code{src/evaluation/metrics.py}: regression, classification, and clustering metrics); tuning search support; cross-task leakage audit \code{docs/leakage\_audit.md}; consistency tests (Section~\ref{sec:member5}). \\
 Member 6 & Infrastructure, application, quality & Repository, config, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with persisted indices and metadata; \code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster} CLI and the dependency-free application shell (\code{src/app/}); real-time prediction from saved artifacts; clustering config separation; 59-test suite (Section~\ref{sec:member6}). \\
 \bottomrule
 \end{longtable}
 
 \inlinenote{This table reflects committed work on the \code{feras}/\code{main}
-branches as of the assembly date. Member~4's report section is still a
-placeholder; update this row and add names/handles before submission. Do not
-record contributions that have not actually been committed.}
+branches as of the assembly date. All six member sections are authored; add
+names/handles before submission. Do not record contributions that have not
+actually been committed.}
