@@ -3,8 +3,8 @@
 **Member:** Member 1 (`mhmdsaym300-ux`) · GitHub [`mhmdsaym300-ux`](https://github.com/mhmdsaym300-ux)
 **Role:** Data, preprocessing, PCA/LDA (CSE382_Team_Work_Division.md §2)
 **Load:** 19 h M1, 30 h M2 (plus ~4 h teach-back before the discussion)
-**Branch:** `member1/complete-audit-pca-runner` · **Reviewer:** Member 6 · **You review:** Member 2
-**Status date:** Tuesday, 15 December 2026
+**Branch:** `member1/grouped-split-report-update` · **Reviewer:** Member 6 · **You review:** Member 2
+**Status date:** Wednesday, 16 December 2026
 
 > **Scope:** this file covers only Member 1's deliverables, interfaces,
 > dependencies, and review duties. The authoritative documents are the three
@@ -66,10 +66,10 @@ You do **not** own: the raw loader/split (`Member 6`), regression model tuning (
 |---|---|---|
 | Preprocessing pipeline | Done | `src/preprocessing/pipeline.py` (commit `b1c5360`, used by `src/regression/models.py`) |
 | PCA/LDA helper library | Done | `src/features/dimensionality.py` (commit `b1c5360`) |
-| Reproducible PCA/LDA runner & plots | Done | `src/features/run_pca_lda.py` (`python -m src.features.run_pca_lda` -> `outputs/pca_lda/summary.json`, `31` components / `95.20%` variance) |
+| Reproducible PCA/LDA runner & plots | Done | `src/features/run_pca_lda.py` (`python -m src.features.run_pca_lda` -> `outputs/pca_lda/summary.json`, `31` components / `95.15%` variance on grouped split) |
 | Unified inference loader | Done | `src/inference/loader.py` (used by `src/app/artifacts.py`, verified by `tests/test_inference.py`) |
-| Member 1 report section | Done | `docs/report/sections/member1.tex` (commit `b1c5360`) |
-| Duplicate-overlap measurement & audit reply | Done | Measured on `split_seed42.npz` (`4,359 / 11,899` val-in-train, `4,386 / 11,900` test-in-train); recorded in `docs/leakage_audit.md` |
+| Member 1 report section | Done | `docs/report/sections/member1.tex` (updated with grouped-split PCA/LDA tables and `artifacts/` paths) |
+| Duplicate-overlap measurement & audit reply | Done | Re-verified on grouped `split_seed42.npz` (`0 / 11,735` val-in-train, `0 / 12,352` test-in-train); recorded in `docs/leakage_audit.md` |
 | Automated unit tests | Done | `tests/test_member1_preprocessing_pca_lda.py` + `tests/test_inference.py` |
 
 > **Next action:** Push `member1/complete-audit-pca-runner` to GitHub for Member 6 review (`6 -> 1`), merge, and prepare for the 18–24 December live discussion.
@@ -100,9 +100,10 @@ You do **not** own: the raw loader/split (`Member 6`), regression model tuning (
 >
 > **Integration note (Duplicates):** `25,902` exact duplicate rows are retained
 > intentionally because simultaneous multi-room bookings in hotel PMS records
-> represent real demand (`António et al., 2019`). Under random `split_seed42`,
-> `4,359 / 11,899` validation rows (`36.63%`) and `4,386 / 11,900` test rows
-> (`36.86%`) match a training row (`measure_duplicate_overlap()`).
+> represent real demand (`António et al., 2019`). Under the active grouped
+> `split_seed42` (`55,243` train / `11,735` val / `12,352` test),
+> `0 / 11,735` validation rows (`0.00%`) and `0 / 12,352` test rows (`0.00%`)
+> match a training row (`measure_duplicate_overlap()`).
 
 ---
 
