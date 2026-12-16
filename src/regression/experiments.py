@@ -44,7 +44,7 @@ def run_one(name, pipeline, stage, X_train, y_train, X_val, y_val):
 
 
 def main():
-    config = yaml.safe_load(open("config.yaml"))
+    config = yaml.safe_load(open("config.yaml", encoding="utf-8-sig"))
     frame, split = load_data_and_split(config)
     X_train, y_train, X_val, y_val = get_train_validation_xy(frame, split, "regression")
     print(f"train {len(X_train):,} rows, validation {len(X_val):,} rows\n")

@@ -1,7 +1,7 @@
 variant,MAE,MSE,RMSE,R2
-all 22 features (reference),8.776,214.728,14.654,0.859
-- TotalOfSpecialRequests,8.659,215.041,14.664,0.859
-- RequiredCarParkingSpaces,8.518,211.596,14.546,0.861
-- both requests columns,8.544,213.564,14.614,0.86
-+ HasAgent (yes/no),8.405,207.413,14.402,0.864
-+ AgentID (223 IDs),7.128,166.303,12.896,0.891
+all 23 features (final),9.031,223.06,14.935,0.854
+- Agent,11.116,299.927,17.318,0.804
+- TotalOfSpecialRequests,8.91,220.384,14.845,0.856
+- RequiredCarParkingSpaces,9.194,227.137,15.071,0.851
+- both requests columns,9.423,233.293,15.274,0.847
++ HasAgent (yes/no),9.031,223.06,14.935,0.854

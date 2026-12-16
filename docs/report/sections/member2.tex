@@ -6,7 +6,8 @@
 \code{experiments.py}, \code{ablation.py}); results:
 \code{results/experiments.csv}, \code{results/regression\_ablation.csv},
 \code{outputs/tuning/regression\_*\_tuned\_cv.csv}. All numbers below use the
-shared seed-42 split (Table~\ref{tab:split}).}
+shared seed-42 \emph{grouped} split (Table~\ref{tab:split}), which keeps every
+copy of a duplicate booking in the same set.}
 
 \subsection{Task and prediction point}
 
@@ -70,8 +71,8 @@ unchanged and \code{H2.csv} is never modified.
   they only decide what the model learns from; validation and test keep
   unusual but real bookings.
 \end{itemize}
-Resulting sizes: train 55{,}394, validation 11{,}872, test 11{,}878. The
-effect is visible in cross-validation: before cleaning, Ridge's CV RMSE was
+Resulting sizes: train 55{,}102, validation 11{,}716, test 12{,}321. The
+effect was visible in cross-validation (measured on the earlier random split): before cleaning, Ridge's CV RMSE was
 \euro30.6~$\pm$~12.6 because one fold contained the \euro5{,}400 row; after
 cleaning it was \euro23.8~$\pm$~0.3.
 
@@ -105,22 +106,23 @@ widened and the search re-run (Ridge \code{alpha}, Gradient Boosting
 \toprule
 Model & Search space & Best & CV RMSE \\
 \midrule
-Ridge & \code{alpha} $\in\{0.001,0.01,0.1,1\}$ & 0.1 & \euro22.05 \\
-Random Forest & \code{n\_estimators} $\{100,200\}$, \code{max\_depth} $\{10,20,\text{None}\}$, & 200, None, 1 & \euro14.03 \\
+Ridge & \code{alpha} $\in\{0.001,0.01,0.1,1\}$ & 0.1 & \euro21.99 \\
+Random Forest & \code{n\_estimators} $\{100,200\}$, \code{max\_depth} $\{10,20,\mathrm{None}\}$, & 200, None, 1 & \euro13.68 \\
  & \code{min\_samples\_leaf} $\{1,5\}$ & & \\
-Gradient Boosting & \code{learning\_rate} $\{0.1,0.2,0.3\}$, \code{max\_iter} $\{300,600,1000\}$, & 0.1, 1000, None & \euro13.26 \\
- & \code{max\_depth} $\{\text{None},8\}$ & & \\
+Gradient Boosting & \code{learning\_rate} $\{0.1,0.2,0.3\}$, \code{max\_iter} $\{300,600,1000\}$, & 0.2, 600, None & \euro13.17 \\
+ & \code{max\_depth} $\{\mathrm{None},8\}$ & & \\
 \bottomrule
 \end{tabular}
 \caption{Regression search spaces and best configurations (5-fold CV on train).}
 \label{tab:reg-tuning}
 \end{table}
 
-Notes: \code{alpha} barely matters (all four values within \euro0.001 CV RMSE),
+Notes: \code{alpha} barely matters (all four values within \euro0.01 CV RMSE),
 because a linear model with 23 features and 55k rows does not overfit.
 \code{HistGradientBoostingRegressor} uses early stopping on $>$10k rows, so
-\code{max\_iter} is a cap rather than the number of trees used. Random Forest
-gained only \euro0.02 CV RMSE from 100 to 200 trees (diminishing returns).
+\code{max\_iter} is a cap rather than the number of trees used (600 and 1000
+gave identical CV scores). Random Forest
+gained only \euro0.04 CV RMSE from 100 to 200 trees (diminishing returns).
 
 \subsection{Baseline vs tuned results (validation set)}
 
@@ -130,13 +132,13 @@ gained only \euro0.02 CV RMSE from 100 to 200 trees (diminishing returns).
 \toprule
 Model & Stage & MAE & RMSE & $R^2$ & Fit time \\
 \midrule
-Linear Regression & baseline & 14.99 & 21.85 & 0.686 & 1.0\,s \\
-Ridge & baseline & 14.99 & 21.85 & 0.686 & 0.7\,s \\
-Ridge & tuned & 14.99 & 21.85 & 0.686 & 0.7\,s \\
-Random Forest & baseline & 5.93 & 13.45 & 0.881 & 7.6\,s \\
-Random Forest & tuned & \textbf{5.90} & 13.38 & 0.882 & 13.8\,s \\
-Gradient Boosting & baseline & 9.47 & 15.03 & 0.851 & 2.3\,s \\
-Gradient Boosting & tuned & 7.05 & \textbf{12.84} & \textbf{0.892} & 7.2\,s \\
+Linear Regression & baseline & 15.26 & 21.90 & 0.686 & 1.0\,s \\
+Ridge & baseline & 15.25 & 21.90 & 0.686 & 0.6\,s \\
+Ridge & tuned & 15.26 & 21.90 & 0.686 & 0.7\,s \\
+Random Forest & baseline & 8.27 & 15.61 & 0.841 & 7.1\,s \\
+Random Forest & tuned & \textbf{8.23} & 15.54 & 0.842 & 13.8\,s \\
+Gradient Boosting & baseline & 10.70 & 16.62 & 0.819 & 1.9\,s \\
+Gradient Boosting & tuned & 9.03 & \textbf{14.94} & \textbf{0.854} & 4.7\,s \\
 \bottomrule
 \end{tabular}
 \caption{Validation results (\euro), logged with Member~5's
@@ -148,21 +150,24 @@ Tree ensembles beat the linear models by a wide margin because prices depend
 on \emph{combinations} (room type $\times$ season $\times$ channel $\times$
 agent) that an additive linear formula cannot represent. Tuning mattered only
 where the defaults were far from the optimum: Gradient Boosting (MAE
-9.47~$\rightarrow$~7.05) gained a lot; Random Forest's defaults already matched
+10.70~$\rightarrow$~9.03) gained a lot; Random Forest's defaults already matched
 the winning settings apart from the tree count; Ridge did not change.
 
-\paragraph{Duplicate rows.} H2 contains 25{,}902 exact duplicate rows, and
-39.9\% of validation rows have an identical feature vector in train. Random
-Forest (leaf size 1) nearly copies their prices: its MAE is \euro1.40 on those
-``twins'' but \euro8.89 on unseen bookings (Gradient Boosting: \euro3.88 and
-\euro9.16). On unseen bookings Gradient Boosting has the lower RMSE (\euro15.26
-vs \euro16.52) and fewer misses above \euro50 (110 vs 150). The split itself is
-the team's shared decision; this effect is reported rather than removed.
+\paragraph{Duplicate rows.} H2 contains 25{,}902 exact duplicate rows. On the
+earlier random split, about 37\% of validation and test rows had an
+identical copy in train, and
+Random Forest (leaf size 1) nearly copied their prices (MAE \euro1.40 on those
+``twins'' vs \euro8.89 on unseen bookings), which gave it the lowest validation
+MAE (\euro5.90). Member~6's grouped split (\code{split.strategy: grouped},
+\code{docs/reviews/2026-12-15-duplicate-leakage.md}) now keeps all copies of a
+booking in one set, so cross-set overlap is 0\%. As expected, Random Forest lost
+the most (validation MAE \euro5.90~$\rightarrow$~\euro8.23), while Ridge, which
+cannot memorise rows, barely moved. The table above is the leak-free result.
 
 \subsection{Feature ablation}
 \label{sec:reg-ablation}
 
-Using tuned Gradient Boosting (22-feature configuration), one feature group was
+Using the final tuned Gradient Boosting (23 features), one feature group was
 removed or added at a time (\code{src/regression/ablation.py}). Re-running with
 a different random seed moves MAE by about $\pm$\euro0.3, which sets the noise
 level.
@@ -173,31 +178,34 @@ level.
 \toprule
 Variant & MAE & RMSE & $R^2$ \\
 \midrule
-22 features (reference) & 8.78 & 14.65 & 0.859 \\
-$-$ \code{TotalOfSpecialRequests} & 8.66 & 14.66 & 0.859 \\
-$-$ \code{RequiredCarParkingSpaces} & 8.52 & 14.55 & 0.861 \\
-$-$ both request columns & 8.54 & 14.61 & 0.860 \\
-$+$ \code{HasAgent} (yes/no) & 8.41 & 14.40 & 0.864 \\
-$+$ \code{Agent} ID & \textbf{7.13} & \textbf{12.90} & \textbf{0.891} \\
+23 features (final) & 9.03 & 14.94 & 0.854 \\
+$-$ \code{Agent} & 11.12 & 17.32 & 0.804 \\
+$-$ \code{TotalOfSpecialRequests} & 8.91 & 14.85 & 0.856 \\
+$-$ \code{RequiredCarParkingSpaces} & 9.19 & 15.07 & 0.851 \\
+$-$ both request columns & 9.42 & 15.27 & 0.847 \\
+$+$ \code{HasAgent} (yes/no) & 9.03 & 14.94 & 0.854 \\
 \bottomrule
 \end{tabular}
 \caption{Ablation on the validation set (\code{results/regression\_ablation.csv}).}
 \label{tab:reg-ablation}
 \end{table}
 
-Removing the request columns changes MAE by less than the noise level, so they
-are kept. Adding \code{Agent} is a real gain that also holds on unseen
-bookings (MAE \euro11.23~$\rightarrow$~\euro9.16) and with a second seed: large
-agencies have their own negotiated price levels, and the encoder groups rare
-agencies into one category. \code{Agent} was therefore added to the contract and
-all models were re-tuned (Tables~\ref{tab:reg-tuning} and \ref{tab:reg-results}).
+\code{Agent} is the clearest gain: removing it raises MAE by \euro2.1 and lowers
+$R^2$ by 0.05, and a second seed gives the same result (\euro9.07~$\rightarrow$~\euro11.15).
+Large agencies have their own negotiated price levels; the encoder groups rare
+agencies into one category. \code{HasAgent} adds nothing once the ID is present
+(a missing agent is already its own category). The request columns move MAE by
+less than or about the noise level, so they are kept. \code{Agent} was added to
+the contract in Milestone~2 after a first ablation, and all models were re-tuned
+with it (Tables~\ref{tab:reg-tuning} and \ref{tab:reg-results}).
 
 \subsection{Final model and test result}
 
 \textbf{Selected: tuned Gradient Boosting}, chosen on validation before the test
 set was used: it has the best validation RMSE and $R^2$ (fewest large pricing
-errors), and it trains about twice as fast as the tuned Random Forest, whose
-lower MAE comes mainly from memorising duplicate bookings. The test set was
+errors), and it trains about three times as fast as the tuned Random Forest.
+Random Forest's lower MAE was largely due to memorised duplicates and shrank
+once the grouped split removed them. The test set was
 evaluated once (\code{python main.py evaluate --task regression --model
 "Gradient Boosting"}).
 
@@ -207,20 +215,22 @@ evaluated once (\code{python main.py evaluate --task regression --model
 \toprule
 Metric & Validation & Test \\
 \midrule
-MAE  & \euro7.05 & \euro7.30 \\
-RMSE & \euro12.84 & \euro13.63 \\
-$R^2$ & 0.892 & 0.877 \\
+MAE  & \euro9.03 & \euro8.76 \\
+RMSE & \euro14.94 & \euro14.76 \\
+$R^2$ & 0.854 & 0.854 \\
 \bottomrule
 \end{tabular}
 \caption{Final regression model on validation and on the held-out test set
-(11{,}878 bookings).}
+(12{,}321 bookings).}
 \label{tab:reg-test}
 \end{table}
 
-On unseen bookings the predicted nightly rate is off by \euro7.30 on average,
-and the model explains 88\% of the variance in ADR. The small validation-to-test
-gap (\euro0.25 MAE) is expected, because every model choice was made on
-validation, and shows that the model generalises.
+On new bookings the predicted nightly rate is off by \euro8.76 on average, and
+the model explains 85\% of the variance in ADR. Validation and test agree closely
+(MAE \euro9.03 vs \euro8.76, identical $R^2$); since no duplicate booking crosses
+the split, this is a fair estimate of performance on genuinely new bookings.
+The tuned model also beats the untuned baseline on test (MAE \euro9.22, RMSE
+\euro15.02), so tuning carries over to unseen data.
 
 \subsection{Inference artifact and application}
 
@@ -229,12 +239,13 @@ together) as \code{artifacts/models/regression\_gradient\_boosting\_tuned.joblib
 with a JSON sidecar holding the feature list and best parameters.
 \code{python main.py predict --task regression --model "Gradient Boosting"
 --input examples/adr\_example.json} loads it without retraining. For the two
-example bookings it predicts \euro188.68 (August, room D, Online TA; similar
-real bookings have a median of \euro168) and \euro65.97 (January group, room A;
+example bookings it predicts \euro182.75 (August, room D, Online TA; similar
+real bookings have a median of \euro168) and \euro62.93 (January group, room A;
 median \euro75).
 
 \subsection{Limitations}
 
-Duplicate rows make validation scores for memorising models optimistic; the
-\code{Agent} effect relies on a few large agencies; and the model has not been
-tested on dates after the data period (August 2017), where prices may drift.
+The grouped split removes \emph{exact} duplicates only; bookings that differ in a
+single column can still appear in both train and test. The \code{Agent} effect
+relies on a few large agencies; and the model has not been tested on dates after
+the data period (August 2017), where prices may drift.

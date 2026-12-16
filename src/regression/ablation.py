@@ -19,14 +19,14 @@ from src.regression.features import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 
 def build(numeric, categorical):
     model = HistGradientBoostingRegressor(
-        learning_rate=0.1, max_depth=8, max_iter=1000, random_state=42
+        learning_rate=0.2, max_depth=None, max_iter=600, random_state=42
     )
     preprocess = build_preprocessing_pipeline(numeric, categorical, scale_numeric=False)
     return Pipeline([("preprocess", preprocess), ("regressor", model)])
 
 
 def main():
-    config = yaml.safe_load(open("config.yaml"))
+    config = yaml.safe_load(open("config.yaml", encoding="utf-8-sig"))
     frame, split = load_data_and_split(config)
     # Extra candidate columns, all known when the booking is created.
     frame = frame.copy()
@@ -36,13 +36,13 @@ def main():
     num, cat = list(NUMERIC_FEATURES), list(CATEGORICAL_FEATURES)
     without = lambda cols, drop: [c for c in cols if c not in drop]
     variants = {
-        "all 22 features (reference)": (num, cat),
+        "all 23 features (final)": (num, cat),
+        "- Agent": (num, without(cat, ["Agent"])),
         "- TotalOfSpecialRequests": (without(num, ["TotalOfSpecialRequests"]), cat),
         "- RequiredCarParkingSpaces": (without(num, ["RequiredCarParkingSpaces"]), cat),
         "- both requests columns": (
             without(num, ["TotalOfSpecialRequests", "RequiredCarParkingSpaces"]), cat),
         "+ HasAgent (yes/no)": (num + ["HasAgent"], cat),
-        "+ AgentID (223 IDs)": (num, cat + ["AgentID"]),
     }
 
     # Row cleaning comes from the regression task; then we pick columns ourselves.
