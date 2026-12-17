@@ -1,11 +1,11 @@
-\section{Infrastructure, reproducibility, data access, and split (Member~6)}
+﻿\section{Infrastructure, reproducibility, data access, and split}
 \label{sec:member6}
 
-\emph{Author: Member~6 (Infrastructure, application, quality). This section
-covers the repository rails, the read-only data loader and schema validation,
-the single shared split, the command-line interface, the application shell and
-inference path, the test suite, and the infrastructure-level leakage controls.
-Model-specific decisions belong to the task owners' sections.}
+\emph{This section covers the repository rails, the read-only data loader and
+schema validation, the single shared split, the command-line interface, the
+application shell and inference path, the test suite, and the
+infrastructure-level leakage controls. Model-specific decisions belong to the
+task sections.}
 
 \subsection{Repository and reproducibility}
 
@@ -35,7 +35,7 @@ missing, extra, or duplicate columns, and produces a data-quality report
 and flagged invalid values).
 
 The loader deliberately does \emph{not} impute, encode, scale, drop duplicates,
-or filter rows: those are preprocessing decisions owned by Member~1 and fitted
+or filter rows: those are preprocessing decisions, fitted
 on the training rows only. Row order is preserved because the shared split uses
 positional indices.
 
@@ -88,13 +88,12 @@ registry (\code{src/app/registry.py}) that maps a task and model name to an
 unfitted estimator. \code{train} fits a registered model on the training rows
 and saves the pipeline with a JSON sidecar (task, model, feature contract,
 split seed, data SHA-256); \code{tune} runs cross-validation on the
-train/validation rows only via Member~5's search module and saves the best
+train/validation rows only via the shared search module and saves the best
 estimator; \code{evaluate} is the single command that reads the held-out test
-rows, scoring saved models with Member~5's metrics; \code{cluster} runs
-Member~4's clustering pipeline. Invalid task/model combinations exit non-zero
+rows, scoring saved models with the shared metrics module; \code{cluster} runs the clustering pipeline. Invalid task/model combinations exit non-zero
 with a message listing the available models. Regression (\code{ADR}) has no
 task owner yet, so its path exits cleanly with such a message rather than
-inventing a model Member~6 does not own.
+inventing a model the interface does not own.
 
 \subsection{Application shell and real-time inference}
 
@@ -123,7 +122,7 @@ The following were produced by running the loader/analysis on the committed
 
 \begin{itemize}[nosep]
   \item 79{,}330 rows $\times$ 31 columns; 25{,}902 exact duplicate rows
-        (reported, not dropped --- the cleaning decision is Member~1's).
+        (reported, not dropped --- the cleaning decision belongs to preprocessing).
   \item Sentinels: \code{NULL} in \code{Country} (24), \code{Agent} (8{,}131),
         \code{Company} (75{,}641); \code{NA} in \code{Children} (4).
   \item \code{ADR} range 0--5{,}400; 1{,}208 rows with \code{ADR} $\le 0$ and
@@ -138,7 +137,7 @@ The following were produced by running the loader/analysis on the committed
 
 \subsection{Infrastructure leakage controls}
 
-Member~6 does not decide which features are safe for each task; it enforces the
+The infrastructure does not decide which features are safe for each task; it enforces the
 task owners' decisions mechanically:
 
 \begin{itemize}[nosep]
@@ -188,7 +187,7 @@ honest effect of removing exact-duplicate leakage; see below.)
 
 \subsection{Status and the duplicate-leakage fix}
 
-All Member~6 deliverables are complete: repository structure, config, pinned
+All infrastructure deliverables are complete: repository structure, config, pinned
 dependencies, README, the read-only loader, the shared split, the full
 command-line interface
 (\code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster}),
@@ -213,3 +212,4 @@ finding, measurements, and activation are recorded in
 Before the Week~14 discussion, each member regenerates the split and their
 task's saved artifacts locally so the application demonstrates live inference,
 and the team rehearses the end-to-end demo.
+

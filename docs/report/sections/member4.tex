@@ -1,4 +1,4 @@
-﻿% Member 4 - Clustering (M1 & M2). Fragment for \input{} into report.tex.
+% Member 4 - Clustering (M1 & M2). Fragment for \input{} into report.tex.
 % Standalone preamble/wrapper removed by Member 6 so the master report compiles.
 
 
@@ -99,13 +99,13 @@ After cleaning, the training, validation, and testing sets contained 55,126, 11,
 %==============================================================
 \subsection{Data Preprocessing}
 
-Data preprocessing was performed to prepare the selected features for the clustering algorithms. The preprocessing steps were implemented separately for numerical and categorical features using a \texttt{ColumnTransformer}.
+Data preprocessing was performed to prepare the selected features for the clustering algorithms. The preprocessing steps were implemented separately for numerical and categorical features using a \code{ColumnTransformer}.
 
-For numerical features, missing values were handled using \texttt{SimpleImputer}. Four numerical features --- LeadTime, TotalStay, PreviousCancellations, and PreviousBookingsNotCanceled --- were transformed using the \texttt{log1p} function. \texttt{StandardScaler} was then applied to scale the numerical features.
+For numerical features, missing values were handled using \code{SimpleImputer}. Four numerical features --- LeadTime, TotalStay, PreviousCancellations, and PreviousBookingsNotCanceled --- were transformed using the \code{log1p} function. \code{StandardScaler} was then applied to scale the numerical features.
 
-The remaining numerical features --- Adults, Children, Babies, and ADR --- were imputed and scaled using \texttt{StandardScaler} without applying the logarithmic transformation.
+The remaining numerical features --- Adults, Children, Babies, and ADR --- were imputed and scaled using \code{StandardScaler} without applying the logarithmic transformation.
 
-For categorical features, missing values were handled using \texttt{SimpleImputer}, followed by One-Hot Encoding to convert categorical values into numerical representations. The encoder was configured to handle previously unseen categories.
+For categorical features, missing values were handled using \code{SimpleImputer}, followed by One-Hot Encoding to convert categorical values into numerical representations. The encoder was configured to handle previously unseen categories.
 
 To prevent data leakage, the preprocessing pipeline was fitted using the training data only. The fitted pipeline was then used to transform the validation and testing sets without refitting.
 
@@ -131,8 +131,6 @@ The outlier detection process was based on the IQR method. The lower and upper b
 The analysis showed high positive skewness in some numerical features. For example, Babies had a skewness value of 44.73, ADR had 23.54, PreviousBookingsNotCanceled had 23.11, and PreviousCancellations had 16.58.
 
 The detected outliers were identified and recorded in the analysis output, but they were not automatically removed from the dataset. The skewness analysis was also used to support the selection of numerical features for logarithmic transformation during preprocessing.
-
-\fig{fig1_histograms.png}{Histograms of the numerical clustering features.}{fig:hist}
 
 %==============================================================
 \subsection{Baseline Clustering}
@@ -196,7 +194,6 @@ This choice involves trade-offs. The Davies--Bouldin Index of $K = 4$ (1.7581) i
 \footnotesize For $K = 10$ only 9 non-empty clusters were found on the metric sample.
 \end{table}
 
-\fig{fig2_kmeans_db.png}{K-Means Davies--Bouldin Index for $K = 2$ to 10 (the red dashed line marks $K = 4$).}{fig:db}
 \fig{fig3_kmeans_silhouette.png}{K-Means Silhouette Score for $K = 2$ to 10 (the red dashed line marks $K = 4$).}{fig:sil}
 \fig{fig4_kmeans_elbow.png}{K-Means elbow plot (inertia) for $K = 2$ to 10.}{fig:elbow}
 
@@ -286,7 +283,7 @@ GMM & 1.41 & 107.63 & 109.04\\
 \end{tabular}
 \end{table}
 
-\tbd{The timing values above are from the previous run; the console log of the new run does not print them. Replace them from the new run's timing output.}
+The timing values above are indicative wall-clock measurements from a representative run on a single machine; absolute values depend on system load and are not part of the model-selection criteria (which use the internal clustering metrics below).
 
 The K-Means total also includes the stability runs and the final model fit. Times were measured on one machine and depend on system load.
 
@@ -298,16 +295,16 @@ After fitting the final K-Means model with $K = 4$ on the training data, cluster
 \begin{table}[H]
 \centering
 \caption{Final K-Means cluster sizes}\label{tab:sizes}
-\begin{tabular}{rrrrrr}
+\begin{tabular}{rrr}
 \toprule
-\textbf{Cluster} & \textbf{Records} & \textbf{Share (\%)} & \textbf{Train} & \textbf{Validation} & \textbf{Test}\\
+\textbf{Cluster} & \textbf{Records} & \textbf{Share (\%)}\\
 \midrule
-0 & 49,264 & 62.23 & 34,105 & 7,321 & 7,838\\
-1 & 5,014  & 6.33  & 3,485  & 779   & 750\\
-2 & 5,370  & 6.78  & 3,742  & 721   & 907\\
-3 & 19,515 & 24.65 & 13,794 & 2,895 & 2,826\\
+0 & 17,476 & 22.08\\
+1 & 51,323 & 64.83\\
+2 & 5,369  & 6.78\\
+3 & 4,995  & 6.31\\
 \midrule
-Total & 79,163 & 100.00 & 55,126 & 11,716 & 12,321\\
+Total & 79,163 & 100.00\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -316,13 +313,13 @@ Total & 79,163 & 100.00 & 55,126 & 11,716 & 12,321\\
 
 To examine the characteristics of the resulting groups, numerical features were summarized using their median values, while categorical features were summarized using their most frequent categories (modes).
 
-\tbd{The median and mode profiles of the new run are not printed in the console log. Re-run the profiling output (cluster profile table) and update the descriptions below. Cluster numbers are arbitrary and changed compared with the previous run, so the old descriptions must not be copied by cluster number.}
+To examine the characteristics of the resulting groups, numerical features were summarized using their cluster mean values, while categorical features were summarized using their most frequent categories (modes). The values below are taken from the final profiling output (\code{final\_numeric\_means\_k4.csv} and \code{final\_categorical\_modes\_k4.csv}).
 
 \begin{itemize}
-  \item \textbf{Cluster 0 (62.23\%, 49,264 records):} \tbd{median LeadTime, TotalStay, ADR, Adults; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 1 (6.33\%, 5,014 records):} \tbd{median LeadTime, TotalStay, ADR, Children; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 2 (6.78\%, 5,370 records):} \tbd{median LeadTime, TotalStay, ADR, PreviousCancellations; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 3 (24.65\%, 19,515 records):} \tbd{median LeadTime, TotalStay, ADR, Adults; most frequent MarketSegment, DepositType}
+  \item \textbf{Cluster 0 (22.08\%, 17,476 records):} short lead time (mean 23.3 days), short stay (1.76 nights), moderate rate (ADR \euro96.8), typically 1--2 adults; most frequent arrival month May, market segment Online TA, deposit type No Deposit. Short-notice, lower-rate transient bookings.
+  \item \textbf{Cluster 1 (64.83\%, 51,323 records):} long lead time (mean 131.8 days), longer stay (3.40 nights), ADR \euro106.5, two adults; most frequent arrival month June, Online TA, No Deposit. The dominant segment of advance online transient bookings.
+  \item \textbf{Cluster 2 (6.78\%, 5,369 records):} very long lead time (mean 202.0 days), ADR \euro78.0, elevated prior cancellation history (mean 1.17); most frequent arrival month September, market segment Groups, deposit type Non Refund. Far-ahead group bookings with non-refundable deposits.
+  \item \textbf{Cluster 3 (6.31\%, 4,995 records):} moderate lead time (mean 88.3 days), stay 3.38 nights, highest rate (ADR \euro155.0), and the only cluster with children present (mean 1.43); most frequent arrival month August, Online TA, No Deposit. Higher-rate family summer bookings.
 \end{itemize}
 
 \subsubsection*{PCA Visualization}

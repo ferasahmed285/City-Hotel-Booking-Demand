@@ -1,8 +1,9 @@
 
-\section{Evaluation, tuning, comparison, and leakage audit (Member~5)}
+\section{Evaluation, tuning, comparison, and leakage audit}
 \label{sec:member5}
 
-\emph{Author: Member~5 (Evaluation, tuning, comparison, and leakage audit).}
+\emph{Shared evaluation and tuning infrastructure consumed by the regression,
+classification, and clustering tasks.}
 
 \subsection{Shared evaluation infrastructure}
 
@@ -108,8 +109,8 @@ and other post-booking information were excluded because they could
 reveal information unavailable at prediction time.
 
 For ADR regression, the task owner confirmed that
-\texttt{RequiredCarParkingSpaces},
-\texttt{TotalOfSpecialRequests}, and \texttt{Agent} were intentionally
+\code{RequiredCarParkingSpaces},
+\code{TotalOfSpecialRequests}, and \code{Agent} were intentionally
 included as booking-time features. Their availability was based on
 the owner's documented assumptions.
 
@@ -132,7 +133,7 @@ considering whether they represent distinct bookings.
 The audit distinguishes confirmed implementation findings,
 owner-provided explanations, and issues that still require
 independent verification. It is documented in
-\texttt{docs/leakage\_audit.md}.
+\code{docs/leakage\_audit.md}.
 
 \subsection{Testing and verification}
 

@@ -1,25 +1,25 @@
 \section{Member contributions}
 \label{sec:contributions}
 
-Grades are individual and informed by verifiable GitHub contributions. The
-table lists each member, their workstream, and the concrete deliverables
-committed to the \code{main} branch.
+Grades are individual and informed by verifiable GitHub contributions. Each row
+identifies a team member by the ID listed on the title page, with their
+workstream and the concrete deliverables committed to the \code{main} branch.
 
 \renewcommand{\arraystretch}{1.3}
-\begin{longtable}{p{2.0cm} p{4.0cm} p{2.6cm} p{5.0cm}}
+\begin{longtable}{p{2.0cm} p{3.2cm} p{8.2cm}}
 \toprule
-\textbf{ID} & \textbf{Name} & \textbf{Workstream} & \textbf{Committed contribution} \\
+\textbf{ID} & \textbf{Workstream} & \textbf{Committed contribution} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{ID} & \textbf{Name} & \textbf{Workstream} & \textbf{Committed contribution} \\
+\textbf{ID} & \textbf{Workstream} & \textbf{Committed contribution} \\
 \midrule
 \endhead
-23P0368 & Mohammed Sayem Ahmed Abdel Fattah & Data, preprocessing, PCA/LDA & Preprocessing pipeline with leakage-safe feature engineering fitted on the training split only; PCA and LDA representation comparison for regression and classification; serialized preprocessing and dimensionality-reduction pipelines for the unified inference loader (Section~\ref{sec:member1}). \\
-23P0300 & Ahmed Ayman Khalifa Elsayed & Regression (ADR) & \code{src/regression/}: three regression models in baseline and tuned configurations on the shared split; post-split cleaning including feature-twin removal; experiment and ablation logs under \code{results/} (Section~\ref{sec:member2}). \\
-23P0362 & Hend Badawy Farouk Mohamed & Classification (IsCanceled) & \code{src/classification/}: baseline and tuned model comparison on the booking-time feature contract, leakage controls, and the one-time final test evaluation (Section~\ref{sec:member3}). \\
-23P0372 & Mariam Nabil Fahem Banob & Clustering & \code{src/clustering/clustering.py}: K-Means, Agglomerative, and GMM on the shared loader and split, baseline versus optimised parameters, per-run outputs with a \code{summary.json} manifest (Section~\ref{sec:member4}). \\
-23P0322 & Ahmad Hatem Mahmoud Bakheet Abdulhady & Evaluation, tuning, comparison, leakage audit & Shared evaluation module (\code{src/evaluation/metrics.py}: regression, classification, and clustering metrics); tuning search support; cross-task leakage audit (\code{docs/leakage\_audit.md}); consistency tests (Section~\ref{sec:member5}). \\
-23P0304 & Ferass Ahmed Mostafa Elsayed Darwish & Infrastructure, application, quality & Repository, configuration, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with a group-aware mode that removes exact-duplicate leakage; the \code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster} command-line interface and the dependency-free application shell with live in-app prediction; real-time inference from saved artifacts; the submission archive builder; and the test suite (Section~\ref{sec:member6}). \\
+23P0368 & Data, preprocessing, PCA/LDA & Preprocessing pipeline with leakage-safe feature engineering fitted on the training split only; PCA and LDA representation comparison for regression and classification; serialized preprocessing and dimensionality-reduction pipelines for the unified inference loader (Section~\ref{sec:member1}). \\
+23P0300 & Regression (ADR) & \code{src/regression/}: three regression models in baseline and tuned configurations on the shared split; post-split cleaning including feature-twin removal; experiment and ablation logs under \code{results/} (Section~\ref{sec:member2}). \\
+23P0362 & Classification (IsCanceled) & \code{src/classification/}: baseline and tuned model comparison on the booking-time feature contract, leakage controls, and the one-time final test evaluation (Section~\ref{sec:member3}). \\
+23P0372 & Clustering & \code{src/clustering/clustering.py}: K-Means, Agglomerative, and GMM on the shared loader and split, baseline versus optimised parameters, per-run outputs with a \code{summary.json} manifest (Section~\ref{sec:member4}). \\
+23P0322 & Evaluation, tuning, comparison, leakage audit & Shared evaluation module (\code{src/evaluation/metrics.py}: regression, classification, and clustering metrics); tuning search support; cross-task leakage audit (\code{docs/leakage\_audit.md}); consistency tests (Section~\ref{sec:member5}). \\
+23P0304 & Infrastructure, application, quality & Repository, configuration, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with a group-aware mode that removes exact-duplicate leakage; the \code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster} command-line interface and the dependency-free application shell with live in-app prediction; real-time inference from saved artifacts; the submission archive builder; and the test suite (Section~\ref{sec:member6}). \\
 \bottomrule
 \end{longtable}

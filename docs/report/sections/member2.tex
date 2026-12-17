@@ -1,7 +1,7 @@
-\section{Regression --- ADR (Member~2)}
+﻿\section{Regression --- ADR}
 \label{sec:member2}
 
-\emph{Author: Member~2 (Regression, Task~A). Code: \code{src/regression/}
+\emph{Code: \code{src/regression/}
 (\code{features.py}, \code{models.py}, \code{cleaning.py},
 \code{experiments.py}, \code{ablation.py}); results:
 \code{results/experiments.csv}, \code{results/regression\_ablation.csv},
@@ -78,8 +78,7 @@ cleaning it was \euro23.8~$\pm$~0.3.
 
 \subsection{Models and preprocessing}
 
-Each model is a scikit-learn \code{Pipeline} of Member~1's
-\code{build\_preprocessing\_pipeline} (median/constant imputation,
+Each model is a scikit-learn \code{Pipeline} of the shared preprocessing \code{build\_preprocessing\_pipeline} (median/constant imputation,
 \code{log1p} on skewed counts, one-hot encoding with rare categories
 $<0.5\%$ grouped, scaling for the linear models only) followed by the
 regressor. The whole pipeline is fitted on training rows only.
@@ -93,8 +92,7 @@ regressor. The whole pipeline is fitted on training rows only.
 
 \subsection{Hyperparameter tuning}
 
-\code{GridSearchCV} with 5-fold CV on the training rows only (Member~5's
-\code{src/tuning/search.py}), scoring negative RMSE; search spaces are in
+\code{GridSearchCV} with 5-fold CV on the training rows only (the shared \code{src/tuning/search.py}), scoring negative RMSE; search spaces are in
 \code{config.yaml}. When a winner sat at the edge of a grid the range was
 widened and the search re-run (Ridge \code{alpha}, Gradient Boosting
 \code{learning\_rate} and \code{max\_iter}).
@@ -141,8 +139,7 @@ Gradient Boosting & baseline & 10.84 & 16.79 & 0.821 & 3.8\,s \\
 Gradient Boosting & tuned & 9.24 & \textbf{15.11} & \textbf{0.855} & 7.0\,s \\
 \bottomrule
 \end{tabular}
-\caption{Validation results (\euro), logged with Member~5's
-\code{log\_experiment} in \code{results/experiments.csv}.}
+\caption{Validation results (\euro), logged with the shared \code{log\_experiment} in \code{results/experiments.csv}.}
 \label{tab:reg-results}
 \end{table}
 
@@ -158,7 +155,7 @@ earlier random split, about 37\% of validation and test rows had an
 identical copy in train, and
 Random Forest (leaf size 1) nearly copied their prices (MAE \euro1.40 on those
 ``twins'' vs \euro8.89 on unseen bookings), which gave it the lowest validation
-MAE (\euro5.90). Member~6's grouped split (\code{split.strategy: grouped},
+MAE (\euro5.90). the grouped split (\code{split.strategy: grouped},
 \code{docs/reviews/2026-12-15-duplicate-leakage.md}) now keeps all copies of a
 booking in one set, so cross-set overlap is 0\%. That compares all 31 columns,
 however: 9.9\% of validation and 12.1\% of test rows still had a training row
@@ -256,3 +253,4 @@ sets (test MAE \euro8.76 with twins kept); bookings that differ in just one
 feature value can still be similar across sets. The \code{Agent} effect
 relies on a few large agencies; and the model has not been tested on dates after
 the data period (August 2017), where prices may drift.
+

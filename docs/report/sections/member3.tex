@@ -1,7 +1,7 @@
-\section{Classification --- IsCanceled (Member~3)}
+﻿\section{Classification --- IsCanceled}
 \label{sec:member3}
 
-\emph{Author: Member~3 (Classification, Task~B). This section reports the
+\emph{This section reports the
 booking-time feature contract, leakage controls, baseline and tuned model
 comparison, and the one-time final test evaluation. The detailed protocol and
 search spaces are recorded in
@@ -26,7 +26,7 @@ It and \code{ReservationStatusDate} are excluded. The model also excludes
 \code{ADR}, \code{RequiredCarParkingSpaces}, \code{TotalOfSpecialRequests},
 and \code{Company}, because they can reflect post-booking information, later
 changes, or a field with 95.3\% missingness. The complete column-by-column
-rationale is in the Member~3 report.
+rationale is in the classification protocol document.
 
 \subsection{Experimental protocol}
 
@@ -39,7 +39,7 @@ and a tuned configuration. Tuning maximizes positive-class F1 with three-fold
 stratified cross-validation on training rows; validation F1 selects the model,
 with ROC-AUC as a tie-break. KNN search uses a stratified 10{,}000-row training
 sample and RBF SVM uses 4{,}000 rows for computational cost; both refit limits
-and the full search spaces are documented in the Member~3 report. The final
+and the full search spaces are documented in the classification protocol document. The final
 test partition was evaluated once, after model selection.
 
 \subsection{Validation results and model selection}
@@ -107,8 +107,9 @@ has TN=6{,}092, FP=979, FN=1{,}201, and TP=4{,}080.}
 
 The selected fitted preprocessing and Random Forest pipeline is saved for
 inference. Both \code{python main.py predict --task classification} and the
-standalone Member~3 prediction command load the saved pipeline without fitting
+standalone classification prediction command load the saved pipeline without fitting
 it. Reproduction commands and the synthetic JSON input example are listed in
 the README. Generated model files and metric outputs are ignored by Git; the
 method, search spaces, measured results, and final metrics are recorded in the
-Member~3 report and experiment outputs.
+the classification protocol document and experiment outputs.
+

@@ -1,51 +1,51 @@
-﻿\section{Data Pipeline, Preprocessing, Dimensionality Reduction (PCA/LDA), and Unified Inference}
+\section{Data Pipeline, Preprocessing, Dimensionality Reduction (PCA/LDA), and Unified Inference}
 \label{sec:member1}
 
 \subsection{Data Loading, Feature Engineering, and Leakage Prevention}
-All preprocessing, dimensionality reduction, and serialization steps in this section operate on the City Hotel booking dataset (\texttt{H2.csv}) using the shared deterministic train/validation/test split (\texttt{seed=42}) and are fit strictly on the training partition (\texttt{train\_idx}) to prevent data leakage. After sentinel normalization and schema validation, deterministic domain features are engineered without mutating raw inputs: \texttt{TotalStay} (sum of weekend and week nights), \texttt{HasCompany} (indicator for non-missing \texttt{Company}), and \texttt{HasAgent} (indicator for non-missing \texttt{Agent}).
+All preprocessing, dimensionality reduction, and serialization steps in this section operate on the City Hotel booking dataset (\code{H2.csv}) using the shared deterministic train/validation/test split (\code{seed=42}) and are fit strictly on the training partition (\code{train\_idx}) to prevent data leakage. After sentinel normalization and schema validation, deterministic domain features are engineered without mutating raw inputs: \code{TotalStay} (sum of weekend and week nights), \code{HasCompany} (indicator for non-missing \code{Company}), and \code{HasAgent} (indicator for non-missing \code{Agent}).
 
-Post-booking outcome and potential leakage columns (\texttt{IsCanceled}, \texttt{ReservationStatus}, and \texttt{ReservationStatusDate}) are excluded from predictor sets, and operational post-booking fields (\texttt{AssignedRoomType} and \texttt{BookingChanges}) are additionally excluded when modeling \texttt{ADR}. Within the scikit-learn \texttt{ColumnTransformer}, numeric features are cast to \texttt{float64}, imputed using the training median, transformed via $\log(1 + \max(x, 0))$ for right-skewed count/duration candidates (\texttt{LeadTime}, \texttt{TotalStay}, \texttt{PreviousCancellations}, \texttt{PreviousBookingsNotCanceled}, \texttt{DaysInWaitingList}), and standardized (\texttt{StandardScaler}). Categorical features are normalized to strings/missing values, imputed with a constant \texttt{"Unknown"} token, and encoded via one-hot encoding (\texttt{handle\_unknown="ignore"}, \texttt{min\_frequency=0.005}).
+Post-booking outcome and potential leakage columns (\code{IsCanceled}, \code{ReservationStatus}, and \code{ReservationStatusDate}) are excluded from predictor sets, and operational post-booking fields (\code{AssignedRoomType} and \code{BookingChanges}) are additionally excluded when modeling \code{ADR}. Within the scikit-learn \code{ColumnTransformer}, numeric features are cast to \code{float64}, imputed using the training median, transformed via $\log(1 + \max(x, 0))$ for right-skewed count/duration candidates (\code{LeadTime}, \code{TotalStay}, \code{PreviousCancellations}, \code{PreviousBookingsNotCanceled}, \code{DaysInWaitingList}), and standardized (\code{StandardScaler}). Categorical features are normalized to strings/missing values, imputed with a constant \code{"Unknown"} token, and encoded via one-hot encoding (\code{handle\_unknown="ignore"}, \code{min\_frequency=0.005}).
 
 \subsection{Principal Component Analysis (PCA) and Model Comparison}
-Fitting PCA on the preprocessed training matrix ($82$ encoded features) shows that $31$ principal components capture $95.20\%$ of cumulative explained variance. Table~\ref{tab:m1_pca_reg} compares \texttt{Ridge} and \texttt{RandomForestRegressor} on the validation set with and without \texttt{PCA(31)}.
+Fitting PCA on the preprocessed training matrix ($82$ encoded features) shows that $31$ principal components capture $95.20\%$ of cumulative explained variance. Table~\ref{tab:m1_pca_reg} compares \code{Ridge} and \code{RandomForestRegressor} on the validation set with and without \code{PCA(31)}.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Validation performance for \texttt{ADR} regression with and without \texttt{PCA(31)} (fit on training split only).}
+\caption{Validation performance for \code{ADR} regression with and without \code{PCA(31)} (fit on training split only).}
 \label{tab:m1_pca_reg}
 \begin{tabular}{llcccc}
-\hline
+\toprule
 Model & Representation & Train Time (s) & MAE & RMSE & $R^2$ \\
-\hline
-\texttt{Ridge} & Original (82 feats) & 0.7732 & 17.9444 & 24.8001 & 0.6007 \\
-\texttt{Ridge} & \texttt{PCA(31)} & 0.8111 & 21.9251 & 30.1411 & 0.4102 \\
-\texttt{RandomForestRegressor} & Original (82 feats) & 1.3390 & 17.0915 & 24.0589 & 0.6242 \\
-\texttt{RandomForestRegressor} & \texttt{PCA(31)} & 3.2611 & 18.7131 & 27.1504 & 0.5215 \\
-\hline
+\midrule
+\code{Ridge} & Original (82 feats) & 0.7732 & 17.9444 & 24.8001 & 0.6007 \\
+\code{Ridge} & \code{PCA(31)} & 0.8111 & 21.9251 & 30.1411 & 0.4102 \\
+\code{RandomForestRegressor} & Original (82 feats) & 1.3390 & 17.0915 & 24.0589 & 0.6242 \\
+\code{RandomForestRegressor} & \code{PCA(31)} & 3.2611 & 18.7131 & 27.1504 & 0.5215 \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-Across both regression models, retaining the full preprocessed feature space outperforms \texttt{PCA(31)} on MAE, RMSE, and $R^2$, indicating that variance-maximizing projection alone compresses fine-grained category and numeric interactions relevant to room rate prediction.
+Across both regression models, retaining the full preprocessed feature space outperforms \code{PCA(31)} on MAE, RMSE, and $R^2$, indicating that variance-maximizing projection alone compresses fine-grained category and numeric interactions relevant to room rate prediction.
 
 \subsection{Comparison of Original Features, PCA, and LDA for Classification}
-Table~\ref{tab:m1_repr_clf} compares \texttt{LogisticRegression} on \texttt{IsCanceled} across the original preprocessed representation, \texttt{PCA(31)}, and Linear Discriminant Analysis (\texttt{LDA}) on the validation set.
+Table~\ref{tab:m1_repr_clf} compares \code{LogisticRegression} on \code{IsCanceled} across the original preprocessed representation, \code{PCA(31)}, and Linear Discriminant Analysis (\code{LDA}) on the validation set.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Validation classification metrics for \texttt{LogisticRegression} (\texttt{IsCanceled}) across feature representations.}
+\caption{Validation classification metrics for \code{LogisticRegression} (\code{IsCanceled}) across feature representations.}
 \label{tab:m1_repr_clf}
 \begin{tabular}{lccccc}
-\hline
+\toprule
 Representation & Train Time (s) & Accuracy & Precision & Recall & F1 \\
-\hline
+\midrule
 Original & 1.9678 & 0.8063 & 0.8385 & 0.6695 & 0.7445 \\
-\texttt{PCA(31)} & 0.8218 & 0.7928 & 0.8140 & 0.6594 & 0.7286 \\
-\texttt{LDA} & 1.3779 & 0.8047 & 0.8169 & 0.6918 & 0.7492 \\
-\hline
+\code{PCA(31)} & 0.8218 & 0.7928 & 0.8140 & 0.6594 & 0.7286 \\
+\code{LDA} & 1.3779 & 0.8047 & 0.8169 & 0.6918 & 0.7492 \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-\texttt{LDA} achieves the highest F1 score ($0.7492$) and recall ($0.6918$) by projecting onto class-separable directions, while keeping accuracy ($0.8047$) nearly identical to the full representation ($0.8063$). \texttt{PCA(31)} reduces training time to $0.8218\text{ s}$ but incurs a modest drop in F1 ($0.7286$).
+\code{LDA} achieves the highest F1 score ($0.7492$) and recall ($0.6918$) by projecting onto class-separable directions, while keeping accuracy ($0.8047$) nearly identical to the full representation ($0.8063$). \code{PCA(31)} reduces training time to $0.8218\text{ s}$ but incurs a modest drop in F1 ($0.7286$).
 
 \subsection{Artifact Serialization and Unified Inference Loader}
-Fitted preprocessing and dimensionality-reduction pipelines (\texttt{member1\_preprocessor}, \texttt{member1\_pca\_pipeline}, and \texttt{member1\_lda\_pipeline}) are serialized under \texttt{src/inference} for local inspection and demonstration without retraining during inference. In accordance with submission guidelines, generated artifact files remain local and are excluded from the final submission archive.
+Fitted preprocessing and dimensionality-reduction pipelines (\code{member1\_preprocessor}, \code{member1\_pca\_pipeline}, and \code{member1\_lda\_pipeline}) are serialized under \code{src/inference} for local inspection and demonstration without retraining during inference. In accordance with submission guidelines, generated artifact files remain local and are excluded from the final submission archive.
