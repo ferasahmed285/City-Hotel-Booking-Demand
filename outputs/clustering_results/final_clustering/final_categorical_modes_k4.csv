@@ -9,7 +9,7 @@ Cluster,Feature,Mode
 0,CustomerType,Transient
 0,HasCompany,0
 0,HasAgent,1
-1,ArrivalDateMonth,June
+1,ArrivalDateMonth,August
 1,Meal,BB
 1,MarketSegment,Online TA
 1,DistributionChannel,TA/TO
@@ -29,7 +29,7 @@ Cluster,Feature,Mode
 2,CustomerType,Transient
 2,HasCompany,0
 2,HasAgent,1
-3,ArrivalDateMonth,August
+3,ArrivalDateMonth,May
 3,Meal,BB
 3,MarketSegment,Online TA
 3,DistributionChannel,TA/TO

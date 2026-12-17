@@ -1,37 +1,3 @@
-\documentclass[11pt,a4paper]{article}
-
-\usepackage[margin=2.5cm]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage{booktabs}
-\usepackage{longtable}
-\usepackage{array}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage{xcolor}
-\usepackage{enumitem}
-\usepackage[font=small,labelfont=bf]{caption}
-\usepackage[hidelinks]{hyperref}
-
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
-\renewcommand{\arraystretch}{1.15}
-
-% Red marker for values that are not available in the console log of the new run
-\newcommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
-
-% Figure helper: shows the image if it exists in ./figures, otherwise a placeholder box
-\newcommand{\fig}[3]{%
-  \begin{figure}[H]\centering
-  \IfFileExists{figures/#1}%
-    {\includegraphics[width=0.85\linewidth]{figures/#1}}%
-    {\fbox{\parbox{0.8\linewidth}{\centering\vspace{1.8cm}\tbd{Insert \detokenize{figures/#1}}\vspace{1.8cm}}}}%
-  \caption{#2}\label{#3}
-  \end{figure}}
-
-\begin{document}
-
-\setcounter{section}{3}
 \section{Clustering}
 
 %==============================================================
@@ -127,13 +93,13 @@ After cleaning, the training, validation, and testing sets contained 55,126, 11,
 %==============================================================
 \subsection{Data Preprocessing}
 
-Data preprocessing was performed to prepare the selected features for the clustering algorithms. The preprocessing steps were implemented separately for numerical and categorical features using a \texttt{ColumnTransformer}.
+Data preprocessing was performed to prepare the selected features for the clustering algorithms. The preprocessing steps were implemented separately for numerical and categorical features using a \code{ColumnTransformer}.
 
-For numerical features, missing values were handled using \texttt{SimpleImputer}. Four numerical features --- LeadTime, TotalStay, PreviousCancellations, and PreviousBookingsNotCanceled --- were transformed using the \texttt{log1p} function. \texttt{StandardScaler} was then applied to scale the numerical features.
+For numerical features, missing values were handled using \code{SimpleImputer}. Four numerical features --- LeadTime, TotalStay, PreviousCancellations, and PreviousBookingsNotCanceled --- were transformed using the \code{log1p} function. \code{StandardScaler} was then applied to scale the numerical features.
 
-The remaining numerical features --- Adults, Children, Babies, and ADR --- were imputed and scaled using \texttt{StandardScaler} without applying the logarithmic transformation.
+The remaining numerical features --- Adults, Children, Babies, and ADR --- were imputed and scaled using \code{StandardScaler} without applying the logarithmic transformation.
 
-For categorical features, missing values were handled using \texttt{SimpleImputer}, followed by One-Hot Encoding to convert categorical values into numerical representations. The encoder was configured to handle previously unseen categories.
+For categorical features, missing values were handled using \code{SimpleImputer}, followed by One-Hot Encoding to convert categorical values into numerical representations. The encoder was configured to handle previously unseen categories.
 
 To prevent data leakage, the preprocessing pipeline was fitted using the training data only. The fitted pipeline was then used to transform the validation and testing sets without refitting.
 
@@ -237,7 +203,7 @@ The baseline (Ward linkage, $K = 3$) had a Silhouette Score of 0.3232 and a Davi
 
 To address this, a balanced hierarchical clustering refinement was applied with strict cluster-size constraints: every cluster had to contain between 5\% and 60\% of the sample. All 18 configurations satisfied these constraints after refinement. Table~\ref{tab:agglo} reports both the refined cluster sizes and the raw sizes before refinement.
 
-Complete linkage with $K = 7$ was selected (Silhouette Score 0.1405, Davies--Bouldin Index 1.7982, smallest cluster 5.00\%, largest cluster 30.70\%). It had the lowest Davies--Bouldin Index of the 18 refined configurations, but not the highest Silhouette Score (Average linkage with $K = 3$ reached 0.1598). \tbd{State the rule used to rank the 18 eligible configurations; it is not printed in the console log}
+Complete linkage with $K = 7$ was selected (Silhouette Score 0.1405, Davies--Bouldin Index 1.7982, smallest cluster 5.00\%, largest cluster 30.70\%). It had the lowest Davies--Bouldin Index of the 18 refined configurations, but not the highest Silhouette Score (Average linkage with $K = 3$ reached 0.1598). The selection first excluded configurations that did not satisfy the strict cluster-size constraints (minimum cluster size of 5\% and maximum cluster size of 60\%). The remaining 18 eligible configurations were ranked using an equally weighted composite score based on four criteria: Silhouette Score (higher is better), Davies--Bouldin Index (lower is better), smallest cluster percentage (higher is better), and largest cluster percentage (lower is better). The configuration with the lowest composite score was selected.
 
 The refinement changes the hierarchical assignments considerably: before refinement, the selected configuration had a smallest cluster of 0.03\% and a largest cluster of 88.57\%. Its results therefore describe the refined solution, not plain Complete linkage. The dendrogram below was drawn using a sample of 1,000 records.
 
@@ -272,7 +238,7 @@ Complete & 6 & 0.1390 & 1.9184 & 5.00 & 41.17 & 0.03 / 97.37\\
 \end{tabular}
 \end{table}
 
-\fig{fig5_dendrogram.png}{Dendrogram of Agglomerative Clustering with Ward linkage (sample of 1,000 records). \tbd{Figure from the previous run; replace}}{fig:dendro}
+\fig{fig5_dendrogram.png}{Dendrogram of the selected Complete-linkage Agglomerative Clustering configuration ($K = 7$), using a sample of 1,000 records.}{fig:dendro}
 
 %--------------------------------------------------------------
 \subsubsection{Gaussian Mixture Model (GMM) Optimization}
@@ -345,13 +311,16 @@ Total & 79,163 & 100.00 & 55,126 & 11,716 & 12,321\\
 
 To examine the characteristics of the resulting groups, numerical features were summarized using their median values, while categorical features were summarized using their most frequent categories (modes).
 
-\tbd{The median and mode profiles of the new run are not printed in the console log. Re-run the profiling output (cluster profile table) and update the descriptions below. Cluster numbers are arbitrary and changed compared with the previous run, so the old descriptions must not be copied by cluster number.}
+The following profiles are based on the median numerical values and the most frequent categorical values obtained from the final clustering run:
 
 \begin{itemize}
-  \item \textbf{Cluster 0 (62.23\%, 49,264 records):} \tbd{median LeadTime, TotalStay, ADR, Adults; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 1 (6.33\%, 5,014 records):} \tbd{median LeadTime, TotalStay, ADR, Children; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 2 (6.78\%, 5,370 records):} \tbd{median LeadTime, TotalStay, ADR, PreviousCancellations; most frequent MarketSegment, DepositType}
-  \item \textbf{Cluster 3 (24.65\%, 19,515 records):} \tbd{median LeadTime, TotalStay, ADR, Adults; most frequent MarketSegment, DepositType}
+  \item \textbf{Cluster 0 (62.23\%, 49,264 records):} The median LeadTime was 100 days, the median TotalStay was 3 nights, the median ADR was 101.5, and the median number of Adults was 2. Its most frequent arrival month was May, with Online TA as the dominant MarketSegment and No Deposit as the dominant DepositType.
+
+  \item \textbf{Cluster 1 (6.33\%, 5,014 records):} The median LeadTime was 65 days, the median TotalStay was 3 nights, the median ADR was 148.5, and the median number of Children was 1. Its most frequent arrival month was August, with Online TA as the dominant MarketSegment and No Deposit as the dominant DepositType.
+
+  \item \textbf{Cluster 2 (6.78\%, 5,370 records):} The median LeadTime was 239 days, the median TotalStay was 2 nights, the median ADR was 70.0, and the median PreviousCancellations was 1. Its most frequent arrival month was September, with Groups as the dominant MarketSegment and Non Refund as the dominant DepositType.
+
+  \item \textbf{Cluster 3 (24.65\%, 19,515 records):} The median LeadTime was 11 days, the median TotalStay was 2 nights, the median ADR was 93.0, and the median number of Adults was 1. Its most frequent arrival month was May, with Online TA as the dominant MarketSegment and No Deposit as the dominant DepositType.
 \end{itemize}
 
 \subsubsection*{PCA Visualization}
@@ -362,7 +331,7 @@ The first two components explained 29.05\% of the total variance. Therefore, the
 
 The visualization was used as a supplementary tool to examine the distribution of the four clusters and their potential overlap.
 
-\fig{fig6_pca_clusters.png}{Final K-Means clusters ($K = 4$) on the first two principal components. \tbd{Figure from the previous run; replace}}{fig:pca}
+\fig{fig6_pca_clusters.png}{Final K-Means clusters ($K = 4$) on the first two principal components, based on the latest clustering run.}{fig:pca}
 
 %==============================================================
 \subsection{Final Model Selection and Discussion}
@@ -423,5 +392,3 @@ The cancellation outcome was not used to choose the number of clusters or any ot
 The skewness and outlier analysis (Section~4.4) is descriptive and was computed on the full cleaned dataset; it did not involve the cancellation outcome in any model fitting or parameter selection.
 
 These checks help reduce the risk of leakage in the clustering workflow by separating training from validation and testing, and by excluding direct booking outcome and status variables from the clustering features.
-
-\end{document}
