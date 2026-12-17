@@ -17,6 +17,18 @@ property-management system. A column is a valid input only if its value is
 known at that moment; anything recorded, assigned or updated later is excluded
 as leakage.
 
+Figure~\ref{fig:reg-eda} shows why the room type and the season matter: the
+median rate rises from about \euro90 (rooms A/B) to over \euro200 (room G), and
+the mean rate peaks in May--June at about 1.5 times the January level. Both
+plots use training rows only.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_eda_adr.png}
+\caption{ADR by reserved room type (outliers hidden) and mean ADR by arrival month, training set.}
+\label{fig:reg-eda}
+\end{figure}
+
 \subsection{Feature contract and leakage audit}
 
 The contract lives in \code{src/regression/features.py} and is registered in
@@ -146,6 +158,13 @@ Gradient Boosting & tuned & 9.24 & \textbf{15.11} & \textbf{0.855} & 7.0\,s \\
 \label{tab:reg-results}
 \end{table}
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_baseline_vs_tuned.png}
+\caption{Validation MAE before and after tuning (Linear Regression has no hyperparameters to tune).}
+\label{fig:reg-tuning}
+\end{figure}
+
 Tree ensembles beat the linear models by a wide margin because prices depend
 on \emph{combinations} (room type $\times$ season $\times$ channel $\times$
 agent) that an additive linear formula cannot represent. Tuning mattered only
@@ -237,6 +256,19 @@ the model explains 85\% of the variance in ADR. Validation and test agree closel
 identical copy, or an identical feature vector, in train, this is a fair estimate of performance on genuinely new bookings.
 The tuned model also beats the untuned baseline on test (MAE \euro10.29, RMSE
 \euro16.46), so tuning carries over to unseen data.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_test_predictions.png}
+\caption{Final model on the test set: predicted vs actual ADR, and the distribution of errors.}
+\label{fig:reg-test}
+\end{figure}
+
+Figure~\ref{fig:reg-test} shows that the errors are centred on zero (median
+\euro0.23, so no systematic over- or under-pricing) and that 72\% of test
+bookings are predicted within \euro10. The visible column at ADR~=~\euro0 is
+150 zero-rate bookings (mostly the \code{Complementary} segment), where the
+model is off by \euro33 on average; without them the test MAE is \euro8.66.
 
 \subsection{Inference artifact and application}
 
