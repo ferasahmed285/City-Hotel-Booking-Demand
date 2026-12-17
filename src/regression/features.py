@@ -1,10 +1,12 @@
-"""Point-in-time feature contract for ADR regression.
+"""Which columns the ADR model may use.
 
-Prediction point: when a booking is created.
+Prediction point: the moment a booking is created.
+A column is allowed only if its value is already known at that moment.
 """
 
-TARGET = "ADR"
+TARGET = "ADR"  # what we predict: average daily rate in euros
 
+# Numbers known at booking time
 NUMERIC_FEATURES = (
     "LeadTime",
     "ArrivalDateYear",
@@ -22,6 +24,7 @@ NUMERIC_FEATURES = (
     "TotalOfSpecialRequests",
 )
 
+# Categories known at booking time
 CATEGORICAL_FEATURES = (
     "ReservedRoomType",
     "ArrivalDateMonth",
@@ -31,18 +34,18 @@ CATEGORICAL_FEATURES = (
     "DistributionChannel",
     "DepositType",
     "CustomerType",
-    "Agent", # Agent added after ablation: val MAE 8.78 -> 7.13 (results/regression_ablation.csv)
+    "Agent",  # kept because removing it raises validation MAE 9.03 -> 11.12 (ablation)
 )
 
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
-# Every column NOT used, with the reason, so the leakage audit can quote it.
+# Columns we do NOT use, and why
 EXCLUDED_FEATURES = {
-    "ReservationStatus": "Final outcome (Check-Out / Canceled / No-Show), only known at the end",
-    "ReservationStatusDate": "Date of that final status, also at the end",
-    "IsCanceled": "Whether it gets canceled is in the future",
-    "AssignedRoomType": "Room given at check-in, which can be an upgrade. The price is based on the reserved room",
-    "BookingChanges": "Counts changes made after creation; it's always 0 at the prediction point",
-    "DaysInWaitingList": "Grows after the request is made, so it isn't final at creation",
-    "Company": "Over 94% missing, too little data",
+    "ReservationStatus": "final outcome, only known after the stay",
+    "ReservationStatusDate": "date of that final outcome",
+    "IsCanceled": "future outcome (and the classification target)",
+    "AssignedRoomType": "given at check-in, may be an upgrade",
+    "BookingChanges": "counts changes made after creation",
+    "DaysInWaitingList": "keeps growing after the booking is made",
+    "Company": "more than 94% missing",
 }

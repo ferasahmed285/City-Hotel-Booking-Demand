@@ -1,12 +1,12 @@
-"""Feature ablation for ADR regression: does each feature group help?
+"""Feature ablation: does each feature group really help?
 
-Uses the tuned Gradient Boosting settings and the validation set only.
+Train the final model (tuned Gradient Boosting) with one feature group
+removed or added, and compare validation scores.
 Run:  python -m src.regression.ablation
+Writes: results/regression_ablation.csv
 """
 
-import csv
-from pathlib import Path
-
+import pandas as pd
 import yaml
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.pipeline import Pipeline
@@ -18,34 +18,38 @@ from src.regression.features import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 
 
 def build(numeric, categorical):
+    """Tuned Gradient Boosting (best settings from `main.py tune`) on chosen columns."""
     model = HistGradientBoostingRegressor(
-        learning_rate=0.1, max_depth=8, max_iter=1000, random_state=42
+        learning_rate=0.2, max_depth=None, max_iter=600, random_state=42
     )
     preprocess = build_preprocessing_pipeline(numeric, categorical, scale_numeric=False)
     return Pipeline([("preprocess", preprocess), ("regressor", model)])
 
 
+def drop(columns, to_remove):
+    """Return the list without the given columns."""
+    return [c for c in columns if c not in to_remove]
+
+
 def main():
-    config = yaml.safe_load(open("config.yaml"))
+    config = yaml.safe_load(open("config.yaml", encoding="utf-8-sig"))
     frame, split = load_data_and_split(config)
-    # Extra candidate columns, all known when the booking is created.
     frame = frame.copy()
-    frame["HasAgent"] = frame["Agent"].notna().astype(int)
-    frame["AgentID"] = frame["Agent"].astype("string")
+    frame["HasAgent"] = frame["Agent"].notna().astype(int)  # extra test column: 1 if an agent was used
 
     num, cat = list(NUMERIC_FEATURES), list(CATEGORICAL_FEATURES)
-    without = lambda cols, drop: [c for c in cols if c not in drop]
+    requests = ["TotalOfSpecialRequests", "RequiredCarParkingSpaces"]
     variants = {
-        "all 22 features (reference)": (num, cat),
-        "- TotalOfSpecialRequests": (without(num, ["TotalOfSpecialRequests"]), cat),
-        "- RequiredCarParkingSpaces": (without(num, ["RequiredCarParkingSpaces"]), cat),
-        "- both requests columns": (
-            without(num, ["TotalOfSpecialRequests", "RequiredCarParkingSpaces"]), cat),
+        "all 23 features (final)": (num, cat),
+        "- Agent": (num, drop(cat, ["Agent"])),
+        "- TotalOfSpecialRequests": (drop(num, ["TotalOfSpecialRequests"]), cat),
+        "- RequiredCarParkingSpaces": (drop(num, ["RequiredCarParkingSpaces"]), cat),
+        "- both requests columns": (drop(num, requests), cat),
         "+ HasAgent (yes/no)": (num + ["HasAgent"], cat),
-        "+ AgentID (223 IDs)": (num, cat + ["AgentID"]),
     }
 
-    # Row cleaning comes from the regression task; then we pick columns ourselves.
+    # Use the cleaned train/validation rows, but take every column from `frame`
+    # so the extra HasAgent column is available.
     X_train, y_train, X_val, y_val = get_train_validation_xy(frame, split, "regression")
     X_train, X_val = frame.loc[X_train.index], frame.loc[X_val.index]
 
@@ -56,13 +60,8 @@ def main():
         rows.append({"variant": label, **{k: round(v, 3) for k, v in m.items()}})
         print(f"{label:30} MAE {m['MAE']:6.2f}  RMSE {m['RMSE']:6.2f}  R2 {m['R2']:.3f}")
 
-    out = Path("results/regression_ablation.csv")
-    out.parent.mkdir(exist_ok=True)
-    with out.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
-    print(f"\nSaved {out}")
+    pd.DataFrame(rows).to_csv("results/regression_ablation.csv", index=False)
+    print("\nSaved results/regression_ablation.csv")
 
 
 if __name__ == "__main__":
