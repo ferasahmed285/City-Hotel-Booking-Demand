@@ -17,6 +17,18 @@ property-management system. A column is a valid input only if its value is
 known at that moment; anything recorded, assigned or updated later is excluded
 as leakage.
 
+Figure~\ref{fig:reg-eda} shows why the room type and the season matter: the
+median rate rises from about \euro90 (rooms A/B) to over \euro200 (room G), and
+the mean rate peaks in May--June at about 1.5 times the January level. Both
+plots use training rows only.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_eda_adr.png}
+\caption{ADR by reserved room type (outliers hidden) and mean ADR by arrival month, training set.}
+\label{fig:reg-eda}
+\end{figure}
+
 \subsection{Feature contract and leakage audit}
 
 The contract lives in \code{src/regression/features.py} and is registered in
@@ -71,7 +83,26 @@ unchanged and \code{H2.csv} is never modified.
   they only decide what the model learns from; validation and test keep
   unusual but real bookings.
 \end{itemize}
-Resulting sizes: train 55{,}102, validation 10{,}553, test 10{,}835 (after also removing feature twins, see below). The
+Resulting sizes: train 55{,}102, validation 10{,}553, test 10{,}835 (Table~\ref{tab:reg-rows}; feature twins are explained in the duplicate-rows paragraph below).
+No row is deleted from \code{H2.csv}; the rows are only left out of regression.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Set & In split & Invalid & Train outliers & Feature twins & Used \\
+\midrule
+Train & 55{,}243 & $-$118 & $-$23 & -- & 55{,}102 \\
+Validation & 11{,}735 & $-$19 & -- & $-$1{,}163 & 10{,}553 \\
+Test & 12{,}352 & $-$31 & -- & $-$1{,}486 & 10{,}835 \\
+\midrule
+Total & 79{,}330 & $-$168 & $-$23 & $-$2{,}649 & 76{,}490 \\
+\bottomrule
+\end{tabular}
+\caption{Rows used for regression after cleaning and feature-twin removal (3.6\% of rows left out).}
+\label{tab:reg-rows}
+\end{table} The
 effect was visible in cross-validation (measured on the earlier random split): before cleaning, Ridge's CV RMSE was
 \euro30.6~$\pm$~12.6 because one fold contained the \euro5{,}400 row; after
 cleaning it was \euro23.8~$\pm$~0.3.
@@ -142,6 +173,13 @@ Gradient Boosting & tuned & 9.24 & \textbf{15.11} & \textbf{0.855} & 7.0\,s \\
 \caption{Validation results (\euro), logged with the shared \code{log\_experiment} in \code{results/experiments.csv}.}
 \label{tab:reg-results}
 \end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_baseline_vs_tuned.png}
+\caption{Validation MAE before and after tuning (Linear Regression has no hyperparameters to tune).}
+\label{fig:reg-tuning}
+\end{figure}
 
 Tree ensembles beat the linear models by a wide margin because prices depend
 on \emph{combinations} (room type $\times$ season $\times$ channel $\times$
@@ -234,6 +272,19 @@ the model explains 85\% of the variance in ADR. Validation and test agree closel
 identical copy, or an identical feature vector, in train, this is a fair estimate of performance on genuinely new bookings.
 The tuned model also beats the untuned baseline on test (MAE \euro10.29, RMSE
 \euro16.46), so tuning carries over to unseen data.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/reg_test_predictions.png}
+\caption{Final model on the test set: predicted vs actual ADR, and the distribution of errors.}
+\label{fig:reg-test}
+\end{figure}
+
+Figure~\ref{fig:reg-test} shows that the errors are centred on zero (median
+\euro0.23, so no systematic over- or under-pricing) and that 72\% of test
+bookings are predicted within \euro10. The visible column at ADR~=~\euro0 is
+150 zero-rate bookings (mostly the \code{Complementary} segment), where the
+model is off by \euro33 on average; without them the test MAE is \euro8.66.
 
 \subsection{Inference artifact and application}
 
