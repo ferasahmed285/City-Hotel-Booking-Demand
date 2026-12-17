@@ -45,7 +45,8 @@ This command:
    (`NULL`, `NA`, empty strings) and surrounding whitespace.
 3. Writes a schema and data-quality report to
    `outputs/analysis/dataset_summary.json`.
-4. Creates the single shared 70/15/15 train/validation/test split with seed 42.
+4. Creates the single shared 70/15/15 group-aware train/validation/test split
+   with seed 42; exact duplicate rows are assigned to the same partition.
 5. Writes the split indices and metadata to
    `artifacts/splits/split_seed42.npz` and
    `artifacts/splits/split_seed42.json`.
@@ -57,13 +58,14 @@ Loaded 79,330 rows x 31 columns from data\H2.csv
 Duplicate rows: 25,902
 Missing values: 83,800
 Schema and analysis summary: outputs\analysis\dataset_summary.json
-Split: train=55,531, validation=11,899, test=11,900 (seed=42, strategy=random)
+Split: train=55,243, validation=11,735, test=12,352 (seed=42, strategy=grouped)
 Split metadata: artifacts\splits\split_seed42.json
 ```
 
 The loader validates and reports; it does not impute, drop duplicates, filter
-rows, encode, or scale. Those decisions belong to the modelling pipeline and
-must be fitted on the training rows only.
+rows, encode, or scale. The shared grouped split keeps identical full rows in
+one partition without dropping them. Data-dependent transformations are fitted
+on training rows only.
 
 To record the code revision in the split metadata, commit first and pass the
 commit SHA:
@@ -372,7 +374,7 @@ The complete method and measured M2 comparison are documented in
 ## Status
 
 **Milestone 1 infrastructure (Member 6):** H2 loader with schema validation,
-the deterministic shared split (55,531 / 11,899 / 11,900, seed 42), pinned
+the deterministic shared grouped split (55,243 / 11,735 / 12,352, seed 42), pinned
 dependencies, `config.yaml`, the `analyze` CLI, the dataset summary, and the
 infrastructure test suite are complete and on `main`.
 

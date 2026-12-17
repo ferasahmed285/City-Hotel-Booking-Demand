@@ -32,8 +32,10 @@ The following columns are excluded from this booking-time prediction:
 
 `Agent` is retained because it is a booking channel identifier available at
 creation; missing values are represented explicitly. Duplicate rows are
-reported by the data loader and are not dropped in this baseline, preserving
-the shared split and source records.
+reported by the data loader and are not dropped. The shared seed-42 split is
+group-aware: exact duplicate rows are assigned to the same partition,
+preserving all source records while preventing duplicate overlap between
+training, validation, and test.
 
 ## Data overview
 
@@ -84,7 +86,7 @@ in [`MEMBER3_CLASSIFICATION_M2.md`](MEMBER3_CLASSIFICATION_M2.md).
 
 ## Results
 
-The experiment completed on the 11,899-row validation set. The table reports
+The grouped-split rerun completed on the 11,735-row validation set. The table reports
 the measured results; fit times are from the recorded run and may vary by
 machine. This successful run used the existing `.venv` environment (Python
 3.14.10); the separate Python 3.15.2 environment is currently blocked from
@@ -92,9 +94,9 @@ loading SciPy's `_propack` binary by Windows Application Control.
 
 | Model | Fit time (s) | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|
-| Random Forest | 16.43 | 0.8530 | 0.8636 | 0.7736 | **0.8161** | **0.9351** |
-| KNN | 0.30 | 0.8000 | 0.7847 | 0.7243 | 0.7533 | 0.8752 |
-| Linear SVM | 1.77 | 0.7786 | 0.8156 | 0.6135 | 0.7003 | 0.8762 |
+| Random Forest | 16.62 | 0.8190 | 0.8162 | 0.7289 | **0.7701** | **0.9037** |
+| KNN | 0.27 | 0.7519 | 0.7218 | 0.6564 | 0.6876 | 0.8111 |
+| Linear SVM | 1.34 | 0.7722 | 0.8026 | 0.5999 | 0.6866 | 0.8628 |
 
 Random Forest had the highest validation F1 and ROC-AUC among these three
 untuned baselines, so it is the provisional M1 leader. KNN achieved higher
@@ -107,6 +109,6 @@ predicted labels `[0, 1]` (1 = canceled):
 
 | Model | TN | FP | FN | TP |
 |---|---:|---:|---:|---:|
-| Random Forest | 6,269 | 613 | 1,136 | 3,881 |
-| KNN | 5,885 | 997 | 1,383 | 3,634 |
-| Linear SVM | 6,186 | 696 | 1,939 | 3,078 |
+| Random Forest | 5,969 | 885 | 1,205 | 3,676 |
+| KNN | 5,619 | 1,235 | 1,677 | 3,204 |
+| Linear SVM | 6,134 | 720 | 1,953 | 2,928 |
