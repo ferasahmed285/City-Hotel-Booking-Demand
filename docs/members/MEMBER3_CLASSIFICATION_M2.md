@@ -12,9 +12,13 @@ pipelines on training folds only.
 
 ## Experiment protocol
 
-All experiments use the shared seed-42 70/15/15 split. Hyperparameters are
-selected using positive-class F1 with three-fold stratified cross-validation
-on training rows. The validation partition is used to compare tuned models
+All experiments use the shared seed-42 **grouped** split (55,243 train,
+11,735 validation, 12,352 test). Rows with identical full-record hashes are
+kept in the same partition, so exact duplicate bookings cannot cross between
+train, validation, and test; all 79,330 source rows remain in use.
+Hyperparameters are selected using positive-class F1 with three-fold
+stratified cross-validation on training rows. The validation partition is
+used to compare tuned models
 and select the provisional classifier by validation F1 (validation ROC-AUC is
 the tie-break). The test partition is held until model selection is recorded,
 then evaluated once for the final comparison. The runner refuses to overwrite
@@ -52,14 +56,13 @@ the latter displays the saved comparison instead.
 
 ## Results
 
-The experiment ran in the existing `.venv` (Python 3.14.10), using the team's
-shared 79,330-row H2 dataset and seed-42 70/15/15 split. All reported
-validation and test metrics below came from the generated experiment files.
-The held-out test partition was evaluated once, after validation-based model
-selection. The Python 3.15.2 environment could not load SciPy's `_propack`
-binary because of the machine's Windows Application Control policy, so the
-measured run used the working Python 3.14.10 environment. The team should
-confirm the shared application runtime on the project-standard Python version.
+The experiment was rerun on 17 December 2026 in `.venv` (Python 3.14.10),
+using the shared 79,330-row H2 dataset and the grouped seed-42 split. All
+reported values below are from the regenerated experiment files. The held-out
+test partition was evaluated once, after validation-based model selection.
+The previous random-split results are preserved locally under
+`outputs/classification/pre_grouped_split_20261217/` and are not used in these
+tables.
 
 ### Cross-validation and validation comparison
 
@@ -68,14 +71,14 @@ Source: `outputs/classification/m2_validation_comparison.csv` and
 
 | Stage | Model | Best CV F1 ± SD | Validation accuracy | Precision | Recall | F1 | ROC-AUC | Average precision |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline | KNN | — | 0.8000 | 0.7847 | 0.7243 | 0.7533 | 0.8752 | 0.8359 |
-| Tuned | KNN | 0.7162 ± 0.0073 | 0.8299 | 0.8367 | 0.7413 | 0.7861 | 0.9087 | 0.9001 |
-| Baseline | Random Forest | — | 0.8530 | 0.8636 | 0.7736 | 0.8161 | 0.9351 | 0.9257 |
-| Tuned | Random Forest | 0.8113 ± 0.0019 | 0.8536 | 0.8527 | 0.7891 | **0.8197** | **0.9381** | **0.9283** |
-| Baseline | Linear SVM | — | 0.7786 | 0.8156 | 0.6135 | 0.7003 | 0.8762 | 0.8574 |
-| Tuned | Linear SVM | 0.7345 ± 0.0016 | 0.7809 | 0.7529 | 0.7150 | 0.7335 | 0.8771 | 0.8558 |
-| Baseline | RBF SVM | — | 0.7842 | 0.8967 | 0.5517 | 0.6831 | 0.8694 | 0.8612 |
-| Tuned | RBF SVM | 0.6491 ± 0.0195 | 0.7734 | 0.9476 | 0.4897 | 0.6457 | 0.8651 | 0.8570 |
+| Baseline | KNN | — | 0.7519 | 0.7218 | 0.6564 | 0.6876 | 0.8111 | 0.7678 |
+| Tuned | KNN | 0.7255 ± 0.0098 | 0.7720 | 0.7568 | 0.6656 | 0.7083 | 0.8297 | 0.8097 |
+| Baseline | Random Forest | — | 0.8190 | 0.8162 | 0.7289 | 0.7701 | 0.9037 | 0.8857 |
+| Tuned | Random Forest | 0.8137 ± 0.0029 | 0.8219 | 0.8060 | 0.7531 | **0.7786** | **0.9113** | **0.8945** |
+| Baseline | Linear SVM | — | 0.7722 | 0.8026 | 0.5999 | 0.6866 | 0.8628 | 0.8446 |
+| Tuned | Linear SVM | 0.7316 ± 0.0014 | 0.7693 | 0.7291 | 0.7087 | 0.7188 | 0.8641 | 0.8439 |
+| Baseline | RBF SVM | — | 0.7809 | 0.8782 | 0.5495 | 0.6760 | 0.8617 | 0.8500 |
+| Tuned | RBF SVM | 0.6366 ± 0.0341 | 0.7775 | 0.9406 | 0.4964 | 0.6499 | 0.8591 | 0.8494 |
 
 The tuned Random Forest gave the highest validation F1 and ROC-AUC. Tuning
 improved validation F1 for KNN, Random Forest, and Linear SVM; the sampled RBF
@@ -87,7 +90,7 @@ Best configurations selected by CV F1:
 
 | Model | Best configuration |
 |---|---|
-| KNN | `n_neighbors=15`, `weights=distance` |
+| KNN | `n_neighbors=9`, `weights=distance` |
 | Random Forest | `n_estimators=200`, `max_features=0.7`, `max_depth=None`, `min_samples_leaf=1` |
 | Linear SVM | `C=1.0`, `class_weight=balanced` |
 | RBF SVM | `C=0.5`, `gamma=scale`, `class_weight=None` |
@@ -96,10 +99,10 @@ Training and search times from this run (seconds):
 
 | Model | Baseline fit | Tuning search | Tuned fit |
 |---|---:|---:|---:|
-| KNN | 0.25 | 9.15 | 0.17 |
-| Random Forest | 15.32 | 131.99 | 91.70 |
-| Linear SVM | 1.50 | 29.29 | 3.24 |
-| RBF SVM | 0.49 | 5.25 | 0.49 |
+| KNN | 0.27 | 10.29 | 0.18 |
+| Random Forest | 16.62 | 111.10 | 36.73 |
+| Linear SVM | 1.34 | 11.33 | 1.27 |
+| RBF SVM | 0.53 | 5.23 | 0.53 |
 
 ### Final test comparison
 
@@ -108,27 +111,27 @@ was chosen before this one-time test evaluation using validation F1.
 
 | Stage | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | Average precision | TN | FP | FN | TP |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Baseline | KNN | 0.7923 | 0.7676 | 0.7203 | 0.7432 | 0.8724 | 0.8310 | 5,851 | 1,083 | 1,389 | 3,577 |
-| Tuned | KNN | 0.8250 | 0.8244 | 0.7376 | 0.7786 | 0.9085 | 0.8964 | 6,154 | 780 | 1,303 | 3,663 |
-| Baseline | Random Forest | 0.8490 | 0.8520 | 0.7723 | 0.8102 | 0.9351 | 0.9238 | 6,268 | 666 | 1,131 | 3,835 |
-| Tuned | Random Forest | **0.8529** | 0.8436 | **0.7948** | **0.8185** | **0.9389** | **0.9279** | 6,202 | 732 | **1,019** | **3,947** |
-| Baseline | Linear SVM | 0.7792 | 0.8085 | 0.6172 | 0.7000 | 0.8741 | 0.8494 | 6,208 | 726 | 1,901 | 3,065 |
-| Tuned | Linear SVM | 0.7783 | 0.7432 | 0.7163 | 0.7295 | 0.8746 | 0.8479 | 5,705 | 1,229 | 1,409 | 3,557 |
-| Baseline | RBF SVM | 0.7851 | 0.8969 | 0.5481 | 0.6804 | 0.8654 | 0.8569 | 6,621 | 313 | 2,244 | 2,722 |
-| Tuned | RBF SVM | 0.7727 | **0.9421** | 0.4851 | 0.6404 | 0.8618 | 0.8533 | 6,786 | **148** | 2,557 | 2,409 |
+| Baseline | KNN | 0.7712 | 0.7502 | 0.6970 | 0.7226 | 0.8486 | 0.8030 | 5,845 | 1,226 | 1,600 | 3,681 |
+| Tuned | KNN | 0.7923 | 0.7779 | 0.7198 | 0.7477 | 0.8609 | 0.8344 | 5,986 | 1,085 | 1,480 | 3,801 |
+| Baseline | Random Forest | 0.8192 | 0.8175 | 0.7430 | 0.7785 | 0.9083 | 0.8840 | 6,195 | 876 | 1,357 | 3,924 |
+| Tuned | Random Forest | **0.8235** | 0.8065 | **0.7726** | **0.7892** | **0.9157** | **0.8998** | 6,092 | 979 | **1,201** | **4,080** |
+| Baseline | Linear SVM | 0.7876 | 0.8215 | 0.6431 | 0.7214 | 0.8844 | 0.8693 | 6,333 | 738 | 1,885 | 3,396 |
+| Tuned | Linear SVM | 0.7905 | 0.7578 | 0.7495 | 0.7536 | 0.8857 | 0.8680 | 5,806 | 1,265 | 1,323 | 3,958 |
+| Baseline | RBF SVM | 0.7923 | 0.8929 | 0.5844 | 0.7064 | 0.8769 | 0.8723 | 6,701 | 370 | 2,195 | 3,086 |
+| Tuned | RBF SVM | 0.7866 | **0.9528** | 0.5270 | 0.6786 | 0.8725 | 0.8695 | 6,933 | **138** | 2,498 | 2,783 |
 
 ### Model selection and interpretation
 
 The selected classifier is the tuned Random Forest, chosen by validation F1
-(0.8197; ROC-AUC 0.9381). On the one-time test evaluation it achieved F1
-0.8185, ROC-AUC 0.9389, and recall 0.7948. Its test confusion matrix is
-TN=6,202, FP=732, FN=1,019, TP=3,947. F1 balances cancellation precision and
+(0.7786; ROC-AUC 0.9113). On the one-time test evaluation it achieved F1
+0.7892, ROC-AUC 0.9157, and recall 0.7726. Its test confusion matrix is
+TN=6,092, FP=979, FN=1,201, TP=4,080. F1 balances cancellation precision and
 recall; recall is also important because false negatives are canceled
 bookings missed by the model. The test results are final and were not used to
 change the selected model or parameters. Compared with the baseline Random
-Forest, tuning raised test F1 from 0.8102 to 0.8185 and recall from 0.7723 to
-0.7948, with precision decreasing from 0.8520 to 0.8436. The tuned RBF SVM
-had higher precision (0.9421) but lower recall (0.4851), so it missed many
+Forest, tuning raised test F1 from 0.7785 to 0.7892 and recall from 0.7430 to
+0.7726, with precision decreasing from 0.8175 to 0.8065. The tuned RBF SVM
+had higher precision (0.9528) but lower recall (0.5270), so it missed many
 more canceled bookings at the default decision rule.
 
 ## Saved model and prediction interface
@@ -146,7 +149,8 @@ python -m src.classification.predict --input docs\examples\classification_bookin
 The classification inference function is ready for the application shell to
 call. The example command was smoke-run with the synthetic JSON in
 `docs/examples/classification_booking_input.json`; it loaded the saved Random
-Forest and returned a `Not canceled` label with score 0.47. This synthetic
+Forest and returned a `Not canceled` label with cancellation probability
+0.345. This synthetic
 prediction is only an inference smoke check, not an evaluation result. The
 team application owner can call `predict_booking` from the shared prediction
 page. The same module also prompts for the 21 booking fields interactively
