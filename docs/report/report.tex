@@ -13,6 +13,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{textcomp}  % provides \texteuro
+\usepackage{amsmath}   % provides \text in math mode (used in member sections)
 \usepackage{lmodern}
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
@@ -23,6 +24,8 @@
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{graphicx}
+\usepackage{float}    % [H] float placement (used in member4)
+\usepackage[font=small,labelfont=bf]{caption}
 
 \hypersetup{
   colorlinks=true,
@@ -33,6 +36,16 @@
 
 % Monospace inline helper for identifiers, paths, and commands.
 \newcommand{\code}[1]{\texttt{#1}}
+
+% Helpers used by member4 (clustering): a red TBD marker and a figure-or-placeholder.
+\providecommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
+\providecommand{\fig}[3]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{figures/#1}%
+    {\includegraphics[width=0.85\linewidth]{figures/#1}}%
+    {\fbox{\parbox{0.8\linewidth}{\centering\vspace{1.8cm}\tbd{Insert \detokenize{figures/#1}}\vspace{1.8cm}}}}%
+  \caption{#2}\label{#3}
+  \end{figure}}
 
 % Euro sign via textcomp (avoids depending on eurosym/marvosym).
 \providecommand{\euro}{\texteuro}
@@ -52,9 +65,9 @@
 }
 
 \title{CSE382 --- City Hotel (H2) Booking Demand\\[0.3em]
-  \large Milestone 1 Progress Report}
+  \large Final Project Report (Milestone 2)}
 \author{Team of six --- see the contributions table in Section~\ref{sec:contributions}}
-\date{Milestone 1 --- due 5 November 2026}
+\date{Milestone 2 --- due 11 December 2026}
 
 \begin{document}
 
@@ -62,15 +75,21 @@
 
 \begin{abstract}
 \noindent
-This report documents the Milestone~1 state of the City Hotel (H2) booking-demand
-project: repository and reproducibility infrastructure, the read-only data loader
-and schema validation, the single shared train/validation/test split, exploratory
-data analysis, the per-task prediction points and preliminary leakage audit, and
-the initial untuned baseline experiments for regression, classification, and
-clustering. It reports only work that has actually been run against
-\code{data/H2.csv}; items not yet implemented are marked as planned for
-Milestone~2. Each section is authored by its owning member.
+This report documents the complete City Hotel (H2) booking-demand project:
+repository and reproducibility infrastructure, the read-only data loader and
+schema validation, the single shared train/validation/test split, exploratory
+data analysis and preprocessing, dimensionality reduction (PCA/LDA), the
+regression, classification, and clustering tasks with at least three models or
+algorithms each in baseline and tuned/optimised configurations, hyperparameter
+optimisation, model comparison and selection, a consolidated leakage audit, and
+the runnable end-to-end application with saved-artifact inference. It reports
+only work that has actually been run against \code{data/H2.csv}. Each section is
+authored by its owning member.
 \end{abstract}
+
+\paragraph{Comment on the title.} The programme labels the final submission
+``Milestone~2''. This report is the complete final project report; it supersedes
+the Milestone~1 progress report.
 
 \tableofcontents
 \bigskip

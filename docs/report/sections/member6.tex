@@ -15,8 +15,8 @@ centralised in \code{config.yaml} (paths, seed, split strategy, output
 locations). Dependencies are pinned in \code{requirements.txt}
 (pandas~3.1.0, numpy~2.5.4, scikit-learn~1.9.1, PyYAML~6.0.3, joblib~1.6.0,
 pytest~9.2.0) under Python~3.15.1. The \code{README.md} gives the exact setup,
-bootstrap, analysis, and test commands, and a Milestone~1 submission section
-recording the GitHub URL and how to read the submitted commit SHA.
+bootstrap, analysis, and test commands, and a submission section recording the
+GitHub URL and how to read the submitted commit SHA.
 
 Generated \code{artifacts/} and \code{outputs/} are excluded from version
 control except for \code{.gitkeep} placeholders; trained models, fitted
@@ -172,36 +172,48 @@ add the leakage controls (target/status fields excluded, test rows read only by
 \code{evaluate}), the artifact round-trip (save, load, and predict without
 refitting), the \code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster}
 dispatch and exit codes, and an application smoke test that renders all eight
-pages from saved outputs. On 3~November~2026 the smoke commands were re-run and
-confirmed:
+pages from saved outputs and exercises a live in-app prediction. The smoke
+commands were re-run and confirmed:
 
 \begin{lstlisting}
-python -m pytest                       # 51 passed
-python -m src.data.prepare             # train=55,531 validation=11,899 test=11,900
+python -m pytest                       # 71 passed
+python -m src.data.prepare             # grouped: train=55,243 validation=11,735 test=12,352
 python main.py analyze                 # summary written; status rule verified
 python main.py train --task classification --model KNN
 python main.py evaluate --task classification --model all
 python main.py predict --task classification --input examples/booking_example.json
 \end{lstlisting}
 
-A worked end-to-end run (KNN) trained on the 55{,}531 training rows and scored
-on the held-out test rows at accuracy~0.79 and F\textsubscript{1}~0.74, then
-predicted on a sample booking --- all through saved artifacts with no
-retraining.
+A worked end-to-end run (KNN) trained on the grouped-split training rows and
+scored on the held-out test rows at accuracy~0.77 and F\textsubscript{1}~0.72,
+then predicted on a sample booking --- all through saved artifacts with no
+retraining. (The slightly lower figures versus the earlier random split are the
+honest effect of removing exact-duplicate leakage; see below.)
 
-\subsection{Status and remaining Member 6 items}
+\subsection{Status and the duplicate-leakage fix}
 
-Done: repository structure, config, pinned dependencies, README, the read-only
-loader, the shared split, the full command-line interface
+All Member~6 deliverables are complete: repository structure, config, pinned
+dependencies, README, the read-only loader, the shared split, the full
+command-line interface
 (\code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster}),
-the dependency-free application shell with all eight surfaces, the
-load-and-predict inference path, and the 51-test suite.
+the dependency-free application shell with all eight surfaces and live in-app
+prediction for ADR and cancellation, the load-and-predict inference path, the
+clustering config separation, the submission ZIP builder with a
+clean-extraction smoke test (\code{tools/make\_submission.py}), and the 71-test
+suite. Both supervised tasks run end to end through the CLI; the regression and
+classification models are supplied by Members~2 and~3 and registered in the app.
 
-Remaining: review Member~1's pull request when it opens; integrate each task
-owner's richer page content into the shell as it lands; assemble the final
-report once the other sections arrive; and (scheduled for 5~November) build the
-submission archive excluding trained models and fitted pipelines and run the
-clean-extraction smoke test. One cross-cutting gap outside Member~6's ownership
-affects an app surface: no task owner has supplied a regression (\code{ADR})
-model, so the regression command and the ADR prediction page remain empty by
-design until one is registered.
+\paragraph{Exact-duplicate leakage.} H2 contains 25{,}902 exact duplicate rows.
+Auditing the original random split showed that an identical copy of 36.9\% of
+test rows (and 36.6\% of validation rows) also appeared in training, which lets
+a model memorise rather than generalise. The shared split was therefore made
+\emph{group-aware}: rows are hashed on their full content, and every copy of a
+duplicate booking is assigned to the same part. This brings cross-split
+exact-duplicate overlap to zero (train=55{,}243, validation=11{,}735,
+test=12{,}352 for the grouped seed-42 split) while discarding no bookings. The
+finding, measurements, and activation are recorded in
+\code{docs/reviews/2026-12-15-duplicate-leakage.md}.
+
+Before the Week~14 discussion, each member regenerates the split and their
+task's saved artifacts locally so the application demonstrates live inference,
+and the team rehearses the end-to-end demo.

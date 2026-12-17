@@ -1,38 +1,10 @@
-\documentclass[11pt,a4paper]{article}
+﻿% Member 4 - Clustering (M1 & M2). Fragment for \input{} into report.tex.
+% Standalone preamble/wrapper removed by Member 6 so the master report compiles.
 
-\usepackage[margin=2.5cm]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage{booktabs}
-\usepackage{longtable}
-\usepackage{array}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage{xcolor}
-\usepackage{enumitem}
-\usepackage[font=small,labelfont=bf]{caption}
-\usepackage[hidelinks]{hyperref}
-
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
-\renewcommand{\arraystretch}{1.15}
-
-% Red marker for values that are not available in the console log of the new run
-\newcommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
-
-% Figure helper: shows the image if it exists in ./figures, otherwise a placeholder box
-\newcommand{\fig}[3]{%
-  \begin{figure}[H]\centering
-  \IfFileExists{figures/#1}%
-    {\includegraphics[width=0.85\linewidth]{figures/#1}}%
-    {\fbox{\parbox{0.8\linewidth}{\centering\vspace{1.8cm}\tbd{Insert \detokenize{figures/#1}}\vspace{1.8cm}}}}%
-  \caption{#2}\label{#3}
-  \end{figure}}
-
-\begin{document}
 
 \setcounter{section}{3}
 \section{Clustering}
+\label{sec:member4}
 
 %==============================================================
 \subsection{Clustering Objective}
@@ -423,4 +395,3 @@ The skewness and outlier analysis (Section~4.4) is descriptive and was computed 
 
 These checks help reduce the risk of leakage in the clustering workflow by separating training from validation and testing, and by excluding direct booking outcome and status variables from the clustering features.
 
-\end{document}

@@ -13,16 +13,23 @@ required:
         LDA as dimensionality-reduction studies.
 \end{itemize}
 
-Milestone~1 covers repository and reproducibility setup, data understanding and
-EDA, per-task prediction points and a preliminary leakage audit, a reproducible
-split strategy, reusable preprocessing, and at least one untuned baseline per
-task. The final test set is reserved and untouched; all tuning and model
-selection in later milestones use training and validation data only.
+This report documents the completed project: repository and reproducibility
+setup, data understanding and EDA, per-task prediction points and a consolidated
+leakage audit, a reproducible shared split, reusable preprocessing, PCA/LDA
+studies, and --- for each of the three tasks --- at least three models or
+algorithms in baseline and tuned/optimised configurations with a single final
+test evaluation. The final test set is read once, by evaluation only; all tuning
+and model selection use training and validation data (or cross-validation).
 
 \paragraph{Binding rules (summary).} H2 only (no merge with H1); the raw CSV is
 immutable; one shared train/validation/test split for every task; data-dependent
 preprocessing is fitted on training rows only; fixed random seeds; saved
-artifacts for inference; no fabricated results or commit history. The
-authoritative requirements are in
+artifacts for inference; no fabricated results or commit history. To prevent
+exact-duplicate leakage (H2 has 25{,}902 duplicate rows, and the earlier random
+split placed an identical copy of 36.9\% of test rows in training), the shared
+split is \emph{group-aware}: every copy of a duplicate booking is assigned to the
+same part, bringing cross-split duplicate overlap to zero
+(\code{docs/reviews/2026-12-15-duplicate-leakage.md}). The authoritative
+requirements are in
 \code{docs/reference/CSE382\_Project\_Description\_Milestones.md} and the
 operating rules in \code{AGENT.md}.

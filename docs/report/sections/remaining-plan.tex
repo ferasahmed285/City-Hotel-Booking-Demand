@@ -1,58 +1,71 @@
-\section{Preliminary leakage audit and remaining plan}
+\section{Leakage audit summary and delivery status}
 \label{sec:plan}
 
-\subsection{Preliminary leakage audit (summary)}
+\subsection{Leakage audit (infrastructure-level summary)}
 
-A full per-task audit is Member~5's consolidation of the task owners' notes; the
-following are the infrastructure-level and verified points established at
-Milestone~1:
+The consolidated per-task audit is Member~5's work (\code{docs/leakage\_audit.md});
+the following infrastructure-level controls are enforced mechanically and are
+verified in the test suite:
 
 \begin{itemize}[nosep]
   \item \code{IsCanceled} $=1$ exactly when \code{ReservationStatus} is
         \code{Canceled} or \code{No-Show} (verified, 0 mismatches). Therefore
         \code{ReservationStatus} and \code{ReservationStatusDate} are direct
         target proxies and are excluded from classification features; they are
-        also excluded from the regression features (Section~\ref{sec:member2}).
-  \item Data-dependent preprocessing (imputation, encoding, scaling, and later
-        PCA/LDA) must be fitted on training rows only, inside a pipeline.
+        also excluded from the regression and clustering features.
+  \item Data-dependent preprocessing (imputation, encoding, scaling, PCA/LDA) is
+        fitted on training rows only, inside a pipeline.
   \item The final test set is read once, by evaluation only; tuning and model
         selection use training/validation (or cross-validation) exclusively.
-  \item Row filtering must occur \emph{after} the shared split; distribution-based
-        trims must be derived from training rows only. See
-        \code{docs/decisions/data-handling-and-split.md}.
+  \item Row filtering occurs \emph{after} the shared split; distribution-based
+        trims are derived from training rows only
+        (\code{docs/decisions/data-handling-and-split.md}).
+  \item \textbf{Exact-duplicate leakage.} H2 contains 25{,}902 exact duplicate
+        rows. Under a plain random split, an identical copy of 36.9\% of test
+        rows (and 36.6\% of validation rows) also appeared in training, which
+        would let a model memorise rather than generalise. The shared split is
+        therefore \emph{group-aware}: rows are hashed on their full content and
+        every copy of a duplicate booking is assigned to the same part. Measured
+        cross-split exact-duplicate overlap is \textbf{0\%}
+        (\code{docs/reviews/2026-12-15-duplicate-leakage.md}). The regression
+        cleaning additionally drops validation/test rows that share a
+        feature-level twin with training.
 \end{itemize}
 
-\subsection{Known items to reconcile}
+\subsection{Delivery status}
+
+All specification requirements are implemented and run against \code{data/H2.csv}:
 
 \begin{itemize}[nosep]
-  \item Regression (Member~2) must move from its standalone split to the shared
-        split and re-point at \code{load\_h2}~+~\code{load\_split}; baseline
-        metrics will be recomputed (Section~\ref{sec:member2}).
-  \item The pending sections (Members~1, 3, 4, 5) must replace their
-        placeholders with real EDA, baselines, and leakage notes on the shared
-        split.
-\end{itemize}
-
-\subsection{Plan for Milestone 2}
-
-\begin{itemize}[nosep]
-  \item \textbf{Regression / Classification:} at least three model families
-        each, in untuned and tuned configurations, with documented search
-        spaces, best configurations, cross-validation, and a single final
-        test evaluation.
-  \item \textbf{Clustering:} at least three algorithms, baseline vs optimised
-        with unsupervised criteria, cluster-count justification, a dendrogram
-        where practical, and interpretation.
+  \item \textbf{Regression / Classification:} three model families each, in
+        baseline and tuned configurations, with documented search spaces, best
+        configurations, cross-validation, and a single final test evaluation
+        (Sections~\ref{sec:member2},~\ref{sec:member3}).
+  \item \textbf{Clustering:} three algorithms (K-Means, Agglomerative, GMM),
+        baseline vs optimised with unsupervised criteria, cluster-count
+        justification, a dendrogram, and cluster interpretation
+        (Section~\ref{sec:member4}).
   \item \textbf{PCA/LDA:} explained-variance study and component justification;
-        original vs PCA vs LDA comparisons; transforms fitted inside the
-        pipeline.
-  \item \textbf{Comparison and selection:} consistent protocol, baseline-vs-tuned
-        tables with training time, and a stated model-selection criterion.
-  \item \textbf{Application:} a runnable CLI/app that loads saved artifacts for
-        inference without retraining, exposing dataset info, training/loading,
-        comparison, tuning results, ADR and cancellation predictions, and the
-        clustering analysis.
-  \item \textbf{Delivery:} merged leakage audit, final report, exact reproduction
-        commands, GitHub URL and commit SHA, and a ZIP excluding trained models
-        and fitted pipelines.
+        original vs PCA vs LDA comparisons, fitted inside the pipeline
+        (Section~\ref{sec:member1}).
+  \item \textbf{Comparison and selection:} a consistent protocol with
+        baseline-vs-tuned tables and a stated model-selection criterion
+        (Section~\ref{sec:member5}).
+  \item \textbf{Application:} a runnable CLI and dependency-free application shell
+        that load saved artifacts for inference without retraining, exposing
+        dataset information, train/load, comparison, tuning results, ADR and
+        cancellation predictions (including live in-app prediction), and the
+        clustering analysis (Section~\ref{sec:member6}).
+  \item \textbf{Delivery:} consolidated leakage audit, this report, exact
+        reproduction commands, the GitHub URL and submitted commit SHA, and a
+        submission ZIP that excludes trained models and fitted pipelines
+        (\code{tools/make\_submission.py}).
 \end{itemize}
+
+\subsection{Remaining before the discussion}
+
+The code, report, and reproduction commands are complete. Before the Week~14
+discussion each member regenerates the shared split and their task's saved
+artifacts locally (\code{python -m src.data.prepare}; then \code{train}/
+\code{evaluate} for their task) so the application demonstrates live inference,
+and rehearses the end-to-end demo.

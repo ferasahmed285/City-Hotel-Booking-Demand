@@ -1,4 +1,5 @@
 ﻿\section{Data Pipeline, Preprocessing, Dimensionality Reduction (PCA/LDA), and Unified Inference}
+\label{sec:member1}
 
 \subsection{Data Loading, Feature Engineering, and Leakage Prevention}
 All preprocessing, dimensionality reduction, and serialization steps in this section operate on the City Hotel booking dataset (\texttt{H2.csv}) using the shared deterministic train/validation/test split (\texttt{seed=42}) and are fit strictly on the training partition (\texttt{train\_idx}) to prevent data leakage. After sentinel normalization and schema validation, deterministic domain features are engineered without mutating raw inputs: \texttt{TotalStay} (sum of weekend and week nights), \texttt{HasCompany} (indicator for non-missing \texttt{Company}), and \texttt{HasAgent} (indicator for non-missing \texttt{Agent}).

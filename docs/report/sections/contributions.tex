@@ -3,9 +3,8 @@
 
 Grades are individual and informed by verifiable GitHub contributions. The
 table lists each member's workstream and the concrete deliverables committed to
-the \code{main} branch so far (Milestones~1--2). Rows marked \emph{pending} have
-no authored report section yet. Names and GitHub handles are filled in by each
-member in their own guide under \code{docs/members/}.
+the \code{main} branch. Names and GitHub handles are filled in by each member in
+their own guide under \code{docs/members/}.
 
 \renewcommand{\arraystretch}{1.25}
 \begin{longtable}{p{1.6cm} p{4.2cm} p{8.0cm}}
@@ -22,7 +21,7 @@ Member 2 & Regression (ADR) & \code{src/regression/} (\code{features.py}, \code{
 Member 3 & Classification (IsCanceled) & \code{src/classification/} baseline and tuned model comparison on the 21-field booking-time contract, leakage controls, and the one-time final test evaluation; protocol in \code{docs/members/MEMBER3\_CLASSIFICATION\_M2.md} (Section~\ref{sec:member3}). \\
 Member 4 & Clustering & Clustering pipeline (\code{src/clustering/clustering.py}) on the shared loader and split, per-run outputs with a \code{summary.json} manifest (KMeans/Agglomerative/GMM comparison); report section authored (Section~\ref{sec:member4}). \\
 Member 5 & Evaluation, tuning, comparison, leakage audit & Shared evaluation module (\code{src/evaluation/metrics.py}: regression, classification, and clustering metrics); tuning search support; cross-task leakage audit \code{docs/leakage\_audit.md}; consistency tests (Section~\ref{sec:member5}). \\
-Member 6 & Infrastructure, application, quality & Repository, config, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with persisted indices and metadata; \code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster} CLI and the dependency-free application shell (\code{src/app/}); real-time prediction from saved artifacts; clustering config separation; 59-test suite (Section~\ref{sec:member6}). \\
+Member 6 & Infrastructure, application, quality & Repository, config, pinned dependencies, README; read-only H2 loader with 31-label schema validation; single shared 70/15/15 split (seed 42) with a group-aware mode that removes exact-duplicate leakage; \code{analyze}/\code{train}/\code{tune}/\code{evaluate}/\code{predict}/\code{cluster} CLI and the dependency-free application shell (\code{src/app/}) with live in-app prediction; real-time prediction from saved artifacts; clustering config separation; submission ZIP builder with clean-extraction smoke test; 71-test suite (Section~\ref{sec:member6}). \\
 \bottomrule
 \end{longtable}
 
