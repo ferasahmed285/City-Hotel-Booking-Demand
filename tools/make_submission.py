@@ -158,6 +158,21 @@ def build_archive(output_dir: Path, *, allow_dirty: bool) -> Path:
     with zipfile.ZipFile(zip_path, "a", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(f"{prefix}SUBMISSION_MANIFEST.txt", manifest)
 
+    # Include the compiled report PDF if present. It is git-ignored (a build
+    # artifact), so git archive leaves it out, but the grader expects a readable
+    # report alongside the LaTeX sources. Compile it first with:
+    #   cd docs/report && pdflatex report.tex && pdflatex report.tex
+    report_pdf = PROJECT_ROOT / "docs" / "report" / "report.pdf"
+    if report_pdf.exists():
+        with zipfile.ZipFile(zip_path, "a", zipfile.ZIP_DEFLATED) as zf:
+            zf.write(report_pdf, f"{prefix}docs/report/report.pdf")
+        print(f"  report:  included docs/report/report.pdf ({report_pdf.stat().st_size/1024:,.0f} KiB)")
+    else:
+        print(
+            "  report:  WARNING -- docs/report/report.pdf not found; the ZIP has "
+            "the LaTeX sources only. Compile the report before building the final ZIP."
+        )
+
     # Final guard: inspect the ZIP's own entries for excluded suffixes.
     with zipfile.ZipFile(zip_path) as zf:
         names = zf.namelist()
