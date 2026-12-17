@@ -83,7 +83,26 @@ unchanged and \code{H2.csv} is never modified.
   they only decide what the model learns from; validation and test keep
   unusual but real bookings.
 \end{itemize}
-Resulting sizes: train 55{,}102, validation 10{,}553, test 10{,}835 (after also removing feature twins, see below). The
+Resulting sizes: train 55{,}102, validation 10{,}553, test 10{,}835 (Table~\ref{tab:reg-rows}; feature twins are explained in the duplicate-rows paragraph below).
+No row is deleted from \code{H2.csv}; the rows are only left out of regression.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Set & In split & Invalid & Train outliers & Feature twins & Used \\
+\midrule
+Train & 55{,}243 & $-$118 & $-$23 & -- & 55{,}102 \\
+Validation & 11{,}735 & $-$19 & -- & $-$1{,}163 & 10{,}553 \\
+Test & 12{,}352 & $-$31 & -- & $-$1{,}486 & 10{,}835 \\
+\midrule
+Total & 79{,}330 & $-$168 & $-$23 & $-$2{,}649 & 76{,}490 \\
+\bottomrule
+\end{tabular}
+\caption{Rows used for regression after cleaning and feature-twin removal (3.6\% of rows left out).}
+\label{tab:reg-rows}
+\end{table} The
 effect was visible in cross-validation (measured on the earlier random split): before cleaning, Ridge's CV RMSE was
 \euro30.6~$\pm$~12.6 because one fold contained the \euro5{,}400 row; after
 cleaning it was \euro23.8~$\pm$~0.3.
