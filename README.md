@@ -284,17 +284,19 @@ dropped automatically.
 - Record the submission commit SHA with the submitted ZIP at the internal
   freeze.
 
-## Milestone 1 submission
+## Submission (Milestone 2 — final)
 
 - Repository: <https://github.com/ferasahmed285/City-Hotel-Booking-Demand>
 - Submitted branch: `feras` (fast-forward merged to `main`)
-- Submitted commit SHA: the HEAD of `feras` at the internal freeze; obtain it
-  with `git rev-parse HEAD` and record it alongside the submitted archive.
+- Submitted commit SHA: recorded in `SUBMISSION_MANIFEST.txt` inside the
+  submission ZIP (written by `tools/make_submission.py` at build time). Obtain
+  the live value with `git rev-parse HEAD` on the submitted branch.
 
-The submitted commit SHA identifies the exact revision frozen for the
-Milestone 1 submission. Because a commit cannot contain its own hash, the SHA
-is read from `git rev-parse HEAD` on the submitted branch rather than embedded
-here. Trained models and fitted pipelines are excluded from the submission
+The submitted commit SHA identifies the exact revision frozen for the final
+submission. Because a commit cannot contain its own hash, the authoritative SHA
+is stamped into the ZIP manifest when the archive is built (after the freeze
+commit), not hard-coded in this file. Trained models and fitted pipelines are
+excluded from the submission
 archive; they are generated locally and kept for the live discussion.
 
 ### Build the submission archive
