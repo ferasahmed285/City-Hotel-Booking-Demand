@@ -8,6 +8,7 @@ task owners (classification: Member 3's ``features`` module).
 
 from __future__ import annotations
 
+import re
 from typing import Callable
 
 from sklearn.base import BaseEstimator
@@ -98,6 +99,33 @@ def feature_contract(task: str) -> dict[str, object]:
     return _FEATURE_CONTRACT[normalize_task(task)]
 
 
+def _norm_model_key(name: str) -> str:
+    return re.sub(r"[\s_-]+", " ", name.strip()).casefold()
+
+
+def resolve_model_name(task: str, model: str) -> str:
+    """Resolve ``model`` (case/separator-insensitive) to its registered name.
+
+    Raises
+    ------
+    ModelNotRegisteredError
+        If the task has no registered model matching ``model``.
+    """
+
+    task_name = normalize_task(task)
+    factories = _MODEL_FACTORIES[task_name]
+    if model in factories:
+        return model
+    wanted = _norm_model_key(model)
+    for registered in factories:
+        if _norm_model_key(registered) == wanted:
+            return registered
+    options = ", ".join(sorted(factories)) if factories else "(none registered yet)"
+    raise ModelNotRegisteredError(
+        f"No {task_name} model named {model!r}. Available: {options}."
+    )
+
+
 def build_model(task: str, model: str) -> BaseEstimator:
     """Return a fresh unfitted estimator for ``task``/``model``.
 
@@ -109,10 +137,5 @@ def build_model(task: str, model: str) -> BaseEstimator:
     """
 
     task_name = normalize_task(task)
-    factories = _MODEL_FACTORIES[task_name]
-    if model not in factories:
-        options = ", ".join(sorted(factories)) if factories else "(none registered yet)"
-        raise ModelNotRegisteredError(
-            f"No {task_name} model named {model!r}. Available: {options}."
-        )
-    return factories[model]()
+    canonical = resolve_model_name(task_name, model)
+    return _MODEL_FACTORIES[task_name][canonical]()

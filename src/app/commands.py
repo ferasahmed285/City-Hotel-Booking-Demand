@@ -31,6 +31,7 @@ from src.app.registry import (
     build_model,
     feature_contract,
     normalize_task,
+    resolve_model_name,
 )
 from src.data.load import file_sha256
 from src.inference.loader import load_artifacts, predict_with_artifact
@@ -62,6 +63,7 @@ def run_train(config: dict[str, Any], *, task: str, model: str) -> int:
 
     try:
         task_name = normalize_task(task)
+        model = resolve_model_name(task_name, model)
         pipeline = build_model(task_name, model)
     except ModelNotRegisteredError as exc:
         return _err(str(exc))
@@ -99,6 +101,12 @@ def run_tune(config: dict[str, Any], *, task: str, model: str) -> int:
     except ValueError as exc:
         return _err(str(exc))
 
+    if model.strip().lower() != "all":
+        try:
+            model = resolve_model_name(task_name, model)
+        except ModelNotRegisteredError as exc:
+            return _err(str(exc))
+
     if task_name == "classification":
         output_root = _resolve(config.get("paths", {}).get("outputs", "outputs"))
         metrics_root = _resolve(
@@ -123,6 +131,7 @@ def run_tune(config: dict[str, Any], *, task: str, model: str) -> int:
             return 0
 
     try:
+        model = resolve_model_name(task_name, model)
         pipeline = build_model(task_name, model)
     except ModelNotRegisteredError as exc:
         return _err(str(exc))
@@ -209,6 +218,12 @@ def run_evaluate(config: dict[str, Any], *, task: str, model: str) -> int:
         task_name = normalize_task(task)
     except ValueError as exc:
         return _err(str(exc))
+
+    if model.strip().lower() != "all":
+        try:
+            model = resolve_model_name(task_name, model)
+        except ModelNotRegisteredError as exc:
+            return _err(str(exc))
 
     if task_name == "classification":
         output_root = _resolve(config.get("paths", {}).get("outputs", "outputs"))

@@ -59,6 +59,25 @@ def test_unknown_regression_model_exits_nonzero(
     assert code == 1
     assert "No regression model named 'Nope'" in capsys.readouterr().err
 
+
+def test_resolve_model_name_is_case_and_separator_insensitive() -> None:
+    """``--model random_forest`` resolves to the registered ``Random Forest``."""
+
+    from src.app.registry import resolve_model_name
+
+    for spelling in ("Random Forest", "random forest", "random_forest",
+                     "random-forest", "RANDOM FOREST", "  Random   Forest "):
+        assert resolve_model_name("regression", spelling) == "Random Forest"
+    # Classification registered name resolves the same way.
+    assert resolve_model_name("classification", "knn") == "KNN"
+
+
+def test_resolve_model_name_unknown_raises() -> None:
+    from src.app.registry import ModelNotRegisteredError, resolve_model_name
+
+    with pytest.raises(ModelNotRegisteredError):
+        resolve_model_name("regression", "not_a_model")
+
 def test_unknown_task_exits_nonzero(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

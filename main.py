@@ -16,9 +16,6 @@ from typing import Any, Sequence
 
 import yaml
 
-from src.analysis.summary import analyze_dataset, format_dataset_summary
-from src.data.load import SchemaError
-
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the top-level command-line parser."""
@@ -128,10 +125,17 @@ def build_parser() -> argparse.ArgumentParser:
     app.add_argument(
         "--page",
         default=None,
-        help=(
-            "Show one page: dataset, train, comparison, tuning, adr, "
-            "cancellation, clustering, or selected. Default: all pages."
+        choices=(
+            "dataset",
+            "train",
+            "comparison",
+            "tuning",
+            "adr",
+            "cancellation",
+            "clustering",
+            "selected",
         ),
+        help="Show one page (default: all pages).",
     )
     app.add_argument(
         "--interactive",
@@ -206,6 +210,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         # ANALYZE
         if args.command == "analyze":
+            from src.analysis.summary import analyze_dataset, format_dataset_summary
+
             summary, output_path = analyze_dataset(config)
             print(format_dataset_summary(summary, output_path))
             return 0
@@ -251,10 +257,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
 
     except FileNotFoundError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-
-    except SchemaError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
