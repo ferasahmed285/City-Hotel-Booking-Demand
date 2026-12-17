@@ -47,12 +47,6 @@
 % Euro sign via textcomp (avoids depending on eurosym/marvosym).
 \providecommand{\euro}{\texteuro}
 
-% Callout for integration / caveat notes.
-\definecolor{notegray}{gray}{0.95}
-\newcommand{\inlinenote}[1]{%
-  \par\noindent\colorbox{notegray}{%
-    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\small #1\end{minipage}}\par}
-
 \lstset{
   basicstyle=\ttfamily\small,
   breaklines=true,
