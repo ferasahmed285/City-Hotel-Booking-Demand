@@ -4,6 +4,11 @@ Both functions return True for rows to REMOVE.
 They are applied after the split, in src/app/dataio.py.
 """
 
+import numpy as np
+import pandas as pd
+
+from src.regression.features import FEATURES
+
 
 def get_domain_invalid_mask(df):
     """Rules 1-2: impossible rows. Removed from train, validation and test."""
@@ -26,3 +31,15 @@ def get_train_outlier_mask(df):
     tiny_online_rate = (segment == "Online TA") & (adr > 0) & (adr < 10)
     room_spike = (room.isin(["A", "D", "E"]) & (adr > 300)) | ((room == "C") & (adr > 200))
     return tiny_online_rate | room_spike
+
+
+def get_train_twin_mask(df, eval_idx, train_idx):
+    """True for validation/test rows whose 23 features exactly match a training row.
+
+    Member 6's grouped split keeps exact copies (all 31 columns) together, but
+    rows that differ only in an unused column (e.g. ReservationStatusDate) can
+    still have a feature-identical twin in train. The model could memorise their
+    price, so we leave them out of validation and test.
+    """
+    key = pd.util.hash_pandas_object(df[list(FEATURES)], index=False).to_numpy()
+    return np.isin(key[eval_idx], key[train_idx])

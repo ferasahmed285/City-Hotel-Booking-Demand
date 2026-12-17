@@ -17,17 +17,28 @@ from src.app.registry import feature_contract
 from src.data.load import load_h2
 from src.data.split import Split, load_split
 
-def _clean_idx(frame: pd.DataFrame, idx, task: str, *, train: bool):
-    """Drop invalid rows for regression; train also drops distribution outliers."""
+def _clean_idx(frame: pd.DataFrame, idx, task: str, *, train: bool, train_idx=None):
+    """Drop invalid rows for regression; train also drops distribution outliers.
+
+    For validation/test pass the cleaned ``train_idx``: rows whose features also
+    appear in train are dropped too (no feature-twin leakage).
+    """
 
     if task != "regression":
         return idx
-    from src.regression.cleaning import get_domain_invalid_mask, get_train_outlier_mask
+    from src.regression.cleaning import (
+        get_domain_invalid_mask,
+        get_train_outlier_mask,
+        get_train_twin_mask,
+    )
 
     bad = get_domain_invalid_mask(frame)
     if train:
         bad = bad | get_train_outlier_mask(frame)
-    return idx[~bad.to_numpy()[idx]]
+    idx = idx[~bad.to_numpy()[idx]]
+    if train_idx is not None:
+        idx = idx[~get_train_twin_mask(frame, idx, train_idx)]
+    return idx
 
 def _resolve(root: Path, value: str) -> Path:
     """Resolve a config path relative to the project root when not absolute."""
@@ -102,7 +113,7 @@ def get_train_validation_xy(
     X, y = _xy(frame, task)
 
     tr = _clean_idx(frame, split.train_idx, task, train=True)
-    va = _clean_idx(frame, split.validation_idx, task, train=False)
+    va = _clean_idx(frame, split.validation_idx, task, train=False, train_idx=tr)
     return X.iloc[tr], y.iloc[tr], X.iloc[va], y.iloc[va]
 
 
@@ -114,5 +125,6 @@ def get_test_xy(
     """Return (X_test, y_test). Only the evaluate command calls this."""
 
     X, y = _xy(frame, task)
-    te = _clean_idx(frame, split.test_idx, task, train=False)
+    tr = _clean_idx(frame, split.train_idx, task, train=True)
+    te = _clean_idx(frame, split.test_idx, task, train=False, train_idx=tr)
     return X.iloc[te], y.iloc[te]
