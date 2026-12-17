@@ -1,12 +1,9 @@
-% CSE382 — City Hotel (H2) Booking Demand
-% Milestone 1 progress report (assembled)
+% CSE382 - City Hotel (H2) Booking Demand - Final Project Report (Team 7)
 %
 % Build:  pdflatex report.tex   (run twice for the table of contents)
 %
-% Structure: this master file sets up the document and \input{}s one file per
-% member section from sections/. Each member owns and edits their own file;
-% Member 6 assembles this master and writes sections/member6.tex. Keep every
-% claim verifiable against the repository — do not fabricate results.
+% This master file sets up the document and \input{}s one file per member
+% section from sections/. Member 6 assembles this master.
 
 \documentclass[11pt,a4paper]{article}
 
@@ -64,14 +61,52 @@
   keepspaces=true
 }
 
-\title{CSE382 --- City Hotel (H2) Booking Demand\\[0.3em]
-  \large Final Project Report (Milestone 2)}
-\author{Team of six --- see the contributions table in Section~\ref{sec:contributions}}
-\date{Milestone 2 --- due 11 December 2026}
+\title{CSE382 --- City Hotel (H2) Booking Demand}
+\author{Team 7}
+\date{\today}
 
 \begin{document}
 
-\maketitle
+% ---------------------------------------------------------------------------
+% Formal title page
+% ---------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{0.6cm}
+
+\includegraphics[width=0.42\textwidth]{image.png}\\[0.4cm]
+
+{\Large\scshape Ain Shams University}\\[0.2cm]
+{\large Faculty of Engineering}\\[1.4cm]
+
+\rule{\textwidth}{0.4pt}\\[0.5cm]
+{\LARGE\bfseries City Hotel (H2) Booking Demand}\\[0.35cm]
+{\large Regression, Classification, and Clustering --- End-to-End Machine Learning Project}\\[0.4cm]
+\rule{\textwidth}{0.4pt}\\[0.5cm]
+
+{\large CSE382 --- Introduction to Machine Learning}\\[0.2cm]
+{\large Final Project Report}\\[1.4cm]
+
+{\large\bfseries Team 7}\\[0.5cm]
+
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{l l l}
+\hline
+\textbf{ID} & \textbf{Name} & \textbf{Programme} \\
+\hline
+23P0300 & Ahmed Ayman Khalifa Elsayed            & MCTA \\
+23P0304 & Ferass Ahmed Mostafa Elsayed Darwish   & CAIE \\
+23P0322 & Ahmad Hatem Mahmoud Bakheet Abdulhady  & MCTA \\
+23P0362 & Hend Badawy Farouk Mohamed             & MCTA \\
+23P0368 & Mohammed Sayem Ahmed Abdel Fattah      & MCTA \\
+23P0372 & Mariam Nabil Fahem Banob               & MCTA \\
+\hline
+\end{tabular}
+
+\vfill
+{\large \today}
+
+\end{titlepage}
 
 \begin{abstract}
 \noindent
@@ -83,24 +118,19 @@ regression, classification, and clustering tasks with at least three models or
 algorithms each in baseline and tuned/optimised configurations, hyperparameter
 optimisation, model comparison and selection, a consolidated leakage audit, and
 the runnable end-to-end application with saved-artifact inference. It reports
-only work that has actually been run against \code{data/H2.csv}. Each section is
-authored by its owning member.
+only work that has actually been run against \code{data/H2.csv}.
 \end{abstract}
-
-\paragraph{Comment on the title.} The programme labels the final submission
-``Milestone~2''. This report is the complete final project report; it supersedes
-the Milestone~1 progress report.
 
 \tableofcontents
 \bigskip
 
 \input{sections/overview}
-\input{sections/member6}   % Infrastructure, reproducibility, data/split, CLI + app
-\input{sections/member1}   % Data, preprocessing, PCA/LDA
-\input{sections/member2}   % Regression (ADR)
-\input{sections/member3}   % Classification (IsCanceled)
-\input{sections/member4}   % Clustering
-\input{sections/member5}   % Evaluation, tuning, comparison, leakage audit
+\input{sections/member6}
+\input{sections/member1}
+\input{sections/member2}
+\input{sections/member3}
+\input{sections/member4}
+\input{sections/member5}
 \input{sections/contributions}
 \input{sections/remaining-plan}
 

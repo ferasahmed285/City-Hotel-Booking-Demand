@@ -67,11 +67,9 @@ exact indices; only the final evaluation path may read the test indices.}
 \label{tab:split}
 \end{table}
 
-\inlinenote{\textbf{Shared-split contract.} All three tasks must consume this
-split via \code{src.data.split.load\_split} on the full frame from
-\code{src.data.load.load\_h2}. Per-task splits and pre-split row filtering are
-prohibited; see the decision note
-\code{docs/decisions/data-handling-and-split.md}.}
+All three tasks consume this split via \code{src.data.split.load\_split} on the
+full frame from \code{src.data.load.load\_h2}. Per-task splits and pre-split row
+filtering are prohibited (see \code{docs/decisions/data-handling-and-split.md}).
 
 \subsection{Command-line interface and dataset summary}
 
@@ -111,14 +109,12 @@ it, and it never retrains on startup: pages read
 \code{outputs/metrics/*}, \code{outputs/tuning/*}, the clustering
 \code{summary.json} manifest, and the saved model sidecars.
 
-\inlinenote{\textbf{Inference contract.} \code{predict} and the prediction
-pages load a saved pipeline through the unified loader
-(\code{src/inference/loader.py}, Member~1) and call \code{predict}; they never
-call \code{fit}. Features omitted from a prediction request default to missing
-and are handled by the pipeline's imputers, so a partial form submission still
-produces a prediction. This real-time, load-and-predict path is the
-interface-plus-prediction deliverable (and the project bonus for a working
-interface with real-time prediction).}
+\code{predict} and the prediction pages load a saved pipeline through the
+unified loader (\code{src/inference/loader.py}) and call \code{predict}; they
+never call \code{fit}. Features omitted from a prediction request default to
+missing and are handled by the pipeline's imputers, so a partial form
+submission still produces a prediction. This real-time, load-and-predict path
+is the interface-plus-prediction deliverable.
 
 \subsection{Verified data-quality facts}
 
