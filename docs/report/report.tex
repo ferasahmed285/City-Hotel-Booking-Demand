@@ -32,7 +32,23 @@
 }
 
 % Monospace inline helper for identifiers, paths, and commands.
-\newcommand{\code}[1]{\texttt{#1}}
+% Long identifiers/paths are allowed to wrap after the separators / . _ - :
+% (including the escaped underscore \_ used throughout the sections) so they
+% do not overrun the margin (clipping). Implemented with expl3, robust inside
+% captions, section titles and other moving arguments.
+\ExplSyntaxOn
+\NewDocumentCommand{\code}{m}{\texttt{\feras_codebreak:n{#1}}}
+\cs_new_protected:Npn \feras_codebreak:n #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_replace_all:Nnn \l_tmpa_tl { \_ } { \_ \nobreak \hspace{0pt}\allowbreak }
+    \tl_replace_all:Nnn \l_tmpa_tl { _ } { \_ \nobreak \hspace{0pt}\allowbreak }
+    \tl_replace_all:Nnn \l_tmpa_tl { / } { / \nobreak \hspace{0pt}\allowbreak }
+    \tl_replace_all:Nnn \l_tmpa_tl { . } { . \nobreak \hspace{0pt}\allowbreak }
+    \tl_replace_all:Nnn \l_tmpa_tl { - } { - \nobreak \hspace{0pt}\allowbreak }
+    \tl_use:N \l_tmpa_tl
+  }
+\ExplSyntaxOff
 
 % Helpers used by member4 (clustering): a red TBD marker and a figure-or-placeholder.
 \providecommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
@@ -60,6 +76,11 @@
 \date{\today}
 
 \begin{document}
+% Relax line breaking a little so occasional long inline-code or camelCase
+% identifiers do not overrun the right margin (clipping) when no break point
+% is available. This only loosens interword spacing within the allowed limit.
+\emergencystretch=2.5em
+\hbadness=4000
 
 % ---------------------------------------------------------------------------
 % Formal title page
