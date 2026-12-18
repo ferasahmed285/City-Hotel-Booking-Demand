@@ -1,123 +1,143 @@
-# Leakage Audit — Code Review Draft
+# Data Leakage Audit — City Hotel Booking Demand
 
-**Project:** City Hotel Booking Demand
-**Dataset:** `data/H2.csv` (H2 / City Hotel)
-**Review basis:** Source code and documentation included in the uploaded `ml-project-source.zip`.
-**Review date:** 17 December 2026
-**Status:** **Reviewed — exact-duplicate leakage measured and resolved.** The reviewed code and owner reports support the documented feature choices and intended evaluation sequence. The 25,902 exact duplicate rows in H2 originally caused cross-split leakage under a random split (an identical copy of 36.9% of test rows also appeared in training); the shared split was changed to a **group-aware** split that keeps every copy of a duplicate booking in one part, bringing cross-split exact-duplicate overlap to **0%**. See `docs/reviews/2026-12-15-duplicate-leakage.md`.
+**Project:** City Hotel Booking Demand  
+**Dataset:** `data/H2.csv` (H2 / City Hotel)  
+**Audit responsibility:** Member 5 — Testing and Evaluation  
+**Review date:** 17 December 2026  
+**Status:** Main identified leakage risk resolved; other potential risks reviewed.
 
-> **How to read this audit:** “Supported by code” means the checked-in implementation has the described behaviour. It does not prove that the same code or saved model was used for every reported experiment. “Not verified” means the supplied source does not contain enough evidence to make that claim.
+## 1. Purpose
 
-## 1. Executive findings
+This audit documents the data leakage investigation conducted as part of Member 5's testing and evaluation responsibilities.
 
-1. The shared split is a **group-aware** 70% / 15% / 15% split with seed 42 (`split.strategy: grouped`). Rows are hashed on their full content and every copy of a duplicate booking is assigned to the same part, so no identical booking straddles train/validation/test. Its index arrays are checked for overlap and complete coverage. Regression, classification, and clustering load or use this shared split in the current source.
-2. Regression and classification feature contracts exclude their direct targets and the final reservation-status fields. Both use preprocessing pipelines so imputation, scaling, and categorical encoding are fitted as part of model fitting on training rows. The regression and classification tuning implementations also pass training rows—not validation or test rows—to cross-validation.
-3. Member 2's latest report confirms that `RequiredCarParkingSpaces` and `TotalOfSpecialRequests` are intentionally included in ADR regression and are treated by the owner as available at booking creation. This resolves the earlier owner-confirmation question for this audit; the report is owner-provided evidence, not an independent timestamp-level verification.
-4. The shared loader counts exact duplicate rows (`25,902`) and retains them (identical full rows in hotel PMS logs can represent distinct simultaneous multi-room bookings). Under the earlier **random** split, full-row hash overlap (`measure_duplicate_overlap()` in `src/features/run_pca_lda.py`) showed `4,359 / 11,899` (`36.63%`) validation rows and `4,386 / 11,900` (`36.86%`) test rows had an exact match in `train_idx` — a memorization-leakage risk. This was **resolved** by switching to the group-aware split, which assigns all copies of a duplicate booking to the same part; measured cross-split exact-duplicate overlap is now **0** (verified on the regenerated `split_seed42.npz`). The regression cleaning additionally drops validation/test rows that share a feature-level twin with training.
-5. The split is random rather than chronological. The project documentation records arrival years 2015–2017. This is not by itself proof of target leakage, but it does not measure performance on a later, unseen time period.
-6. Clustering excludes `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate`, but intentionally includes `ADR` for price-aware segmentation, as confirmed by Member 4. This is not direct leakage of the cancellation target.
-7. PCA/LDA helper functions (`src/features/dimensionality.py`) are structured to fit on training data only and now have a reproducible CLI runner (`python -m src.features.run_pca_lda` in `src/features/run_pca_lda.py`) that fits strictly on `train_idx` and evaluates on `validation_idx` (`test_set_used: false`).
-8. The uploaded ZIP intentionally omits `data/H2.csv` (wait—no, wait: `outputs/`, `artifacts/`, and `.npz` split arrays) per submission rules. Local reproduction via `python -m src.data.prepare` and `python -m src.features.run_pca_lda` verifies the duplicate-overlap numbers and PCA/LDA comparisons directly against `data/H2.csv`.
+The main issue identified was the presence of identical records across the original training, validation, and test partitions. This could allow models to encounter records during evaluation that they had already seen during training, making the evaluation results less independent.
 
-## 2. Shared data handling and split
+The audit also summarizes other potential leakage risks examined in the project's regression, classification, and clustering workflows.
 
-| Feature or step | When known or fit | Decision | Reason | Evidence (file and function) |
-|---|---|---|---|---|
-| Source data loading and normalization | Before splitting; deterministic string, sentinel, and dtype normalization | **Keep** | `load_h2()` reads H2 in original row order and normalizes values. Its module contract says it does not impute, encode, scale, drop duplicate rows, or filter rows. | `src/data/load.py`, `load_h2()` and `_normalize()`, lines 142–178 and 286–316 |
-| Duplicate-row handling | During schema validation | **Keep and report; do not silently drop** | `validate_schema()` counts exact duplicate rows and adds a warning; the loader does not remove them. | `src/data/load.py`, `validate_schema()`, lines 181–262 |
-| Train/validation/test assignment | Before model fitting; group-aware, seed 42, 70/15/15 | **Keep** | `config.yaml` selects `strategy: grouped`, 70/15/15, seed 42. `make_split()` hashes each row's full content and assigns whole duplicate-groups to one part, then creates disjoint row-index arrays and calls integrity checks. | `config.yaml`, `split`; `src/data/split.py`, `make_split()` and `_grouped_indices()` |
-| Index overlap and split coverage | At split creation and load | **Supported by code** | `assert_disjoint()` checks duplicate indices and pairwise train/validation/test intersections. `assert_complete()` checks every row index is covered exactly once. These are index checks, not duplicate-record checks. | `src/data/split.py`, `assert_disjoint()` and `assert_complete()` |
-| Shared split use | After loading H2 | **Supported by current code** | The app loads the persisted split; classification M2 loads the same `split_seed42.npz`; clustering loads it and maps original row indices back after cleaning. | `src/app/dataio.py`, `load_data_and_split()`, lines 45–69; `src/classification/experiment.py`, `_load_data()`, lines 55–63; `src/clustering/clustering.py`, `run_clustering()`, lines 875–904 and 1053–1093 |
-| Identical records across different splits | After split assignment | **Resolved by group-aware split** | The original random split placed an exact copy of `4,359 / 11,899` (`36.63%`) val rows and `4,386 / 11,900` (`36.86%`) test rows in training. Switching to `strategy: grouped` (hash whole rows, assign each duplicate group to one part) brings cross-split exact-duplicate overlap to **0**, with no bookings discarded. | `src/data/split.py`, `_grouped_indices()`; `src/features/run_pca_lda.py`, `measure_duplicate_overlap()`; `docs/reviews/2026-12-15-duplicate-leakage.md` |
-| Temporal separation | At split assignment | **Not implemented** | The split is random, not ordered by booking or arrival date. Project documentation records arrival years 2015–2017. This may be acceptable for a random-holdout objective, but future-year generalization is not tested. | `config.yaml`, lines 29–37; `src/data/split.py`, `make_split()`, lines 79–120; `docs/members/MEMBER6.md`, lines 414–417 |
+**Contribution clarification:** Member 5 investigated and documented the leakage risks and their evaluation implications. Member 6 implemented the group-aware split that resolved the exact-duplicate overlap. The audit includes subsequent team updates and verification results.
 
-### Duplicate and temporal checks summary
+## 2. Main Finding: Exact-Duplicate Leakage
 
-- **Duplicate overlap — measured and resolved:** the 25,902 exact duplicate rows are retained (group/multi-room bookings are not erased from demand counts), but to prevent an identical booking from appearing in both training and evaluation, the shared split is group-aware. Hashing all normalized columns (`src/features/run_pca_lda.py`, `measure_duplicate_overlap()`) showed `36.63%` validation and `36.86%` test overlap under the original random split; after the switch to the grouped split the measured cross-split exact-duplicate overlap is **0**. This removes the memorization-leakage risk while keeping every booking in the dataset.
-- **Temporal evaluation:** the current split estimates random-holdout performance, not future-year generalization. Document this limitation; a chronological holdout is only needed if the project claims future-period performance.
+The dataset contains **25,902 exact duplicate rows**.
 
-## 3. ADR regression
+Keeping duplicate rows in the dataset is not automatically incorrect. Identical records may represent distinct bookings, including simultaneous or multi-room bookings. However, allowing identical records to appear in different partitions creates a risk of overly optimistic evaluation.
 
-**Declared prediction point:** booking creation time. The target is `ADR`.
+### Original random-split results
 
-| Feature or step | When known or fit | Decision | Reason | Evidence (file and function) |
-|---|---|---|---|---|
-| Target `ADR` | Target value to predict | **Exclude from inputs** | `ADR` is declared as the target and is not in the regression feature tuple. | `src/regression/features.py`, module constants `TARGET`, `NUMERIC_FEATURES`, `CATEGORICAL_FEATURES`, and `FEATURES`, lines 1–37 |
-| Booking-time predictors | At booking creation, according to the task feature contract | **Keep, subject to feature availability check below** | Current inputs are numeric: `LeadTime`, `ArrivalDateYear`, `ArrivalDateWeekNumber`, `ArrivalDateDayOfMonth`, `StaysInWeekendNights`, `StaysInWeekNights`, `Adults`, `Children`, `Babies`, `IsRepeatedGuest`, `PreviousCancellations`, `PreviousBookingsNotCanceled`, `RequiredCarParkingSpaces`, `TotalOfSpecialRequests`; categorical: `ReservedRoomType`, `ArrivalDateMonth`, `Meal`, `Country`, `MarketSegment`, `DistributionChannel`, `DepositType`, `CustomerType`, `Agent`. | `src/regression/features.py`, constants, lines 8–37 |
-| `ReservationStatus`, `ReservationStatusDate`, `IsCanceled`, `AssignedRoomType`, `BookingChanges`, `DaysInWaitingList`, `Company` | Final outcome, after booking, check-in, or high-missingness fields | **Exclude** | The task feature contract documents why these columns are not used. The target and final status fields are not regression inputs. | `src/regression/features.py`, `EXCLUDED_FEATURES`, lines 39–48 |
-| `RequiredCarParkingSpaces` and `TotalOfSpecialRequests` | Booking creation, according to Member 2's latest report | **Keep; owner assumption documented** | Member 2's latest report confirms both fields are intentionally included and treated as available at booking creation. This closes the earlier clarification request. The audit has not independently verified source-system timestamps for when these values are recorded. | `src/regression/features.py`, `NUMERIC_FEATURES`, lines 8–23; latest Member 2 report |
-| `Agent` / `AgentID` | Booking feature; categorical encoding learned during model fit | **Keep; owner decision confirmed** | Member 2's latest report explains that `Agent` was initially excluded, then added after ablation showed an improvement. The feature is handled categorically; the ablation's `AgentID` representation is string-based, not integer ordinal encoding. Treat the older documentation conflict as resolved by the latest report and update the report wording if needed. | `src/regression/features.py`, lines 25–37; `src/regression/ablation.py`, `main()`, lines 28–55; latest Member 2 report |
-| Missing-value imputation, scaling, and one-hot encoding | Fitted during each pipeline `.fit()` | **Supported by code** | The regression model factory wraps `build_preprocessing_pipeline()` and the estimator in one sklearn `Pipeline`. The preprocessing pipeline contains numeric imputers/scalers and a categorical imputer/OneHotEncoder. | `src/regression/models.py`, `make_pipeline()` and `get_regression_models()`, lines 11–26; `src/preprocessing/pipeline.py`, `build_preprocessing_pipeline()`, lines 184–244 |
-| Model fitting and validation comparison | Fit on training rows; evaluate on validation rows | **Supported by code** | `run_train()` passes only `X_train`; the regression experiment runner fits on `X_train` and calculates metrics on `X_val`. The ablation script likewise fits on training and scores validation. | `src/app/commands.py`, `run_train()`, lines 60–88; `src/regression/experiments.py`, `run_one()` and `main()`, lines 36–57; `src/regression/ablation.py`, `main()`, lines 28–56 |
-| Hyperparameter tuning and CV | Training rows only; preprocessing is inside the searched pipeline | **Supported by code** | `run_tune()` supplies `X_train` only to `tune()`. `GridSearchCV` receives the complete preprocessing/model pipeline, so each CV estimator fit learns its preprocessing from that fold's training portion. | `src/app/commands.py`, `run_tune()`, lines 130–155; `src/tuning/search.py`, `tune()`, lines 9–81; `src/tuning/cv.py`, `get_cv()`, lines 5–39 |
-| Training-only outlier trimming | Distribution-rule mask applied only to training rows | **Supported by code** | `_clean_idx()` applies `get_train_outlier_mask()` only when `train=True`. Validation and test rows receive only the fixed domain-invalid mask. | `src/app/dataio.py`, `_clean_idx()` and `get_train_validation_xy()`, lines 20–30 and 95–106; `src/regression/cleaning.py`, `get_domain_invalid_mask()` and `get_train_outlier_mask()`, lines 5–53 |
-| Final regression test evaluation | After validation-based model selection | **Final results reported by Member 2; execution history not independently verified** | Member 2 provided the final test metrics and reports that tuned Gradient Boosting was selected using validation before test evaluation. Tuned Gradient Boosting has the best test RMSE and R²; tuned Random Forest has the lowest test MAE. The app's regression evaluation path has no existing-results guard, so source code alone cannot prove the test was run only once or that no later decisions used its scores. | `src/app/dataio.py`, `get_test_xy()`, lines 109–118; `src/app/commands.py`, `run_evaluate()`, lines 202–295; Member 2's latest report and supplied test metrics |
+An exact-row comparison of the original random split found:
 
-## 4. IsCanceled classification
+| Measurement | Rows with a training match | Percentage |
+|---|---:|---:|
+| Validation | 4,359 / 11,899 | 36.63% |
+| Test | 4,386 / 11,900 | 36.86% |
 
-**Declared prediction point:** when the hotel receives the booking. The target is `IsCanceled`.
+Additionally, 3,085 test rows also matched validation rows.
 
-| Feature or step | When known or fit | Decision | Reason | Evidence (file and function) |
-|---|---|---|---|---|
-| Target `IsCanceled` | Outcome to predict | **Exclude from inputs** | The target is stored separately and does not appear in `FEATURES`. | `src/classification/features.py`, `TARGET` and `FEATURES`, lines 7–36 |
-| Booking-time predictors | At booking creation, according to task documentation | **Keep** | Numeric fields include lead time, arrival date, stay length, party size, repeat-guest/history fields; categorical fields include month, meal, country, market segment, distribution channel, reserved room type, deposit type, agent, and customer type. | `src/classification/features.py`, lines 9–36; `docs/members/MEMBER3_CLASSIFICATION_M1.md`, lines 3–18 |
-| Final status and potentially post-booking fields | At or after cancellation / later in the booking lifecycle | **Exclude** | `ReservationStatus` directly determines the label in this dataset; `ReservationStatusDate` records the final status event. `AssignedRoomType`, `BookingChanges`, `DaysInWaitingList`, `ADR`, parking spaces, special requests, and `Company` are also excluded by the classification feature contract. | `src/classification/features.py`, `EXCLUDED_FEATURES`, lines 38–52; `docs/members/MEMBER3_CLASSIFICATION_M1.md`, lines 20–36 |
-| Imputation, scaling, and categorical encoding | Fitted inside each model pipeline | **Supported by code** | The classifier pipeline contains median imputation and scaling for numeric features, plus missing-category imputation and one-hot encoding for categorical features. The complete pipeline is fitted on the data passed to `.fit()`. | `src/classification/classification.py`, `make_preprocessor()` and `get_classification_models()`, lines 24–73 |
-| Cross-validation and tuning | Training rows only; three stratified folds | **Supported by code** | `run_tuning()` forms `X_train` and `X_validation` from the persisted split. Its `StratifiedKFold` and `RandomizedSearchCV` receive a training-only sample; preprocessing is part of each cloned pipeline. The optional smaller search/refit samples are subsets of `X_train`. | `src/classification/experiment.py`, `_load_data()`, `_stratified_subset()`, and `run_tuning()`, lines 55–76 and 112–207; `src/classification/tuning.py`, `get_tuning_plans()`, lines 26–83 |
-| Validation-based model selection | After tuning; before final test evaluation | **Supported by code** | The selected tuned model is chosen by validation F1, with validation ROC-AUC as a tie-break. The selection manifest initially records `test_evaluated: false`. | `src/classification/experiment.py`, `run_tuning()`, lines 236–284 |
-| Final test evaluation | After tuning and validation-based selection | **Final results documented by Member 3; execution history not independently verified** | Member 3's report documents final test metrics for the tuned Random Forest selected using validation. The code requires the validation manifest and refuses to overwrite existing final-test output files. The report and code support the intended sequence, although independent execution logs are unavailable. Test scores should not be used for further tuning or model changes. | `src/classification/experiment.py`, `run_final_test()`, lines 301–372; tuning guard in `run_tuning()`, lines 112–123; Member 3's latest report |
+These are **historical measurements from the original random split**, not the current grouped split.
 
-## 5. Clustering
+The overlap was significant: more than one-third of the original test rows had an identical record in the training partition. This created a memorization risk and weakened the independence of the evaluation.
 
-Clustering is unsupervised; its target-leakage check is whether supervised outcome/status columns are being used to form or select clusters. The current feature configuration excludes the cancellation target and final status, but includes ADR.
+## 3. Solution: Group-Aware Data Splitting
 
-| Feature or step | When known or fit | Decision | Reason | Evidence (file and function) |
-|---|---|---|---|---|
-| Numerical clustering inputs | Selected from the configured cleaned dataset | **Keep, document price dimension** | `LeadTime`, `TotalStay`, `Adults`, `Children`, `Babies`, `PreviousCancellations`, `PreviousBookingsNotCanceled`, and `ADR` are included. ADR makes price part of the segmentation. | `config.yaml`, `features.numerical`, lines 118–127; `src/clustering/clustering.py`, `run_clustering()`, lines 1001–1047 |
-| Categorical clustering inputs | Selected from the configured cleaned dataset | **Keep** | `ArrivalDateMonth`, `Meal`, `MarketSegment`, `DistributionChannel`, `IsRepeatedGuest`, `ReservedRoomType`, `DepositType`, `CustomerType`, `HasCompany`, and `HasAgent` are included. | `config.yaml`, `features.categorical`, lines 128–138; `src/clustering/clustering.py`, lines 1001–1047 |
-| Cancellation target and final outcome fields | At the eventual booking outcome | **Exclude** | `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate` are in the configured exclusions and are not in the configured numerical/categorical feature lists. | `config.yaml`, `features.excluded`, lines 139–150; `src/clustering/clustering.py`, lines 1001–1047 |
-| ADR / price | Booking-rate variable; not the cancellation label | **Included intentionally** | Member 4 confirmed that ADR is intentionally included because price-aware segmentation is part of the clustering objective. This is not direct leakage of `IsCanceled`; document the price dimension in the clustering methodology. | `config.yaml`, lines 118–127; `src/clustering/clustering.py`, `run_clustering()`, lines 1015–1047; Member 4's confirmation |
-| Row cleaning | Before mapping the shared split | **Intentional filtering documented** | Member 4 confirmed that the 167-row difference between the source count (79,330) and clustering input (79,163) consists of zero-valued rows intentionally excluded during clustering preprocessing. This is a task-specific cleaning decision; do not generalize it to duplicate removal. | `src/clustering/clustering.py`, `run_clustering()`, lines 875–979; `config.yaml`, `cleaning`, lines 77–95; Member 4's confirmation |
-| Log-feature selection | Derived from training rows | **Supported by code** | Skewness for log candidates is calculated from `X_train`, and the decision to apply `log1p` uses the configured threshold. | `src/clustering/clustering.py`, `run_clustering()`, lines 1215–1245 |
-| Imputation, scaling, and encoding | Fitted on `X_train` only | **Supported by code** | The `ColumnTransformer` calls `fit_transform(X_train)`, then calls `transform()` on validation, test, and all cleaned rows. | `src/clustering/clustering.py`, `run_clustering()`, lines 1247–1338 |
-| Cluster comparison and model fitting | Training matrix / common training sample | **Supported by code** | The common metric sample is drawn from `X_train_processed`; K-Means optimization fits on `X_train_processed`. Final K-Means is also fitted on training data, then predicts labels for all cleaned rows. | `src/clustering/clustering.py`, `run_clustering()`, lines 1363–1382, 1392–1459, and 2358–2385 |
-| Outlier distribution report | Descriptive analysis over the cleaned data | **Do not use as a test-informed selection rule** | The code calculates IQR/outlier summaries from the complete cleaned dataframe, then explicitly notes that outliers are identified but not automatically removed. Keep this report descriptive; do not use validation/test-derived summaries to revise preprocessing or model choices. | `src/clustering/clustering.py`, `run_clustering()`, lines 1095–1162 |
-| Final cluster assignment and PCA visualization | Fit on train, transform/predict all cleaned rows | **Supported by code** | Final K-Means is fit on the training matrix and predicts all cleaned rows. The visualization PCA is fit on `X_train_processed` and transforms the selected visualization sample. | `src/clustering/clustering.py`, `run_clustering()`, lines 2358–2385 and 2410–2440 |
+Member 6 addressed the issue by changing the shared split strategy from random splitting to **group-aware splitting**.
 
-## 6. PCA and LDA
+The new strategy groups identical full rows together before assigning them to training, validation, or test. Consequently, copies of an identical record are assigned to the same partition rather than being distributed across different partitions.
 
-| Feature or step | When known or fit | Decision | Reason | Evidence (file and function) |
-|---|---|---|---|---|
-| PCA variance analysis | Supplied prepared training matrix | **Train-only by function contract** | `fit_pca_analysis()` accepts `X_train_prepared` and calls `pca.fit()` on that array. It does not select or read test rows itself. | `src/features/dimensionality.py`, `fit_pca_analysis()`, lines 28–52 |
-| PCA model pipeline | During pipeline fitting | **Supported design** | `make_pca_pipeline()` places a cloned preprocessor before PCA and the optional estimator, so the transformation can be fitted as part of the training/CV pipeline. | `src/features/dimensionality.py`, `make_pca_pipeline()`, lines 75–92 |
-| LDA model pipeline | During supervised pipeline fitting using training features and labels | **Supported design** | `make_lda_pipeline()` places the cloned preprocessor before LDA and the optional estimator. | `src/features/dimensionality.py`, `make_lda_pipeline()`, lines 94–113 |
-| PCA/LDA comparison experiments | Fit on `X_train`; evaluate on `X_val` | **Verified via runner (`test_set_used: false`)** | `src/features/run_pca_lda.py` calls `fit_pca_analysis()`, `select_n_components_for_variance()`, `compare_pca_models()`, `compare_original_pca_lda()`, `make_pca_pipeline()`, and `make_lda_pipeline()` strictly on `train_idx` and evaluates on `validation_idx` (`outputs/pca_lda/summary.json`). | `src/features/dimensionality.py`; `src/features/run_pca_lda.py`, `run_pca_lda_study()` |
+The current shared split uses:
 
-## 7. Tests and implementation limits
+- Strategy: `grouped`
+- Random seed: `42`
+- Training: 70%
+- Validation: 15%
+- Test: 15%
 
-- `tests/test_split.py` covers deterministic split behaviour, disjointness, completeness, and save/load identity. `src/data/split.py` checks index separation. Neither check establishes value-level duplicate separation across partitions.
-- `tests/test_no_leakage.py` checks the classification feature contract excludes `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate`; it also checks train/validation positions do not intersect test positions. It does not hash full records to detect duplicate bookings across splits.
-- Classification M2 has code-level guards against rerunning tuning/final test after its result files exist. Regression's generic app evaluation path does not have the same regression-output existence guard.
-- No generated outputs or trained artifacts were supplied in the ZIP, so the source code can be reviewed but execution history and model provenance cannot.
+The change preserves the dataset's duplicate rows rather than deleting them, while preventing exact duplicates from crossing partition boundaries.
 
-## 8. Issues requiring owner/team confirmation
+### Verification results
 
-| Issue | Task / owner | Severity | Required action | Status |
-|---|---|---|---|---|
-| Exact duplicate booking rows appear in more than one split | Shared split / Member 6 | **Resolved** | Originally `4,359 / 11,899` val-in-train and `4,386 / 11,900` test-in-train overlap under a random split. The shared split was changed to `strategy: grouped`, which assigns each duplicate group to one part; measured cross-split overlap is now **0**, with no bookings dropped. | **Resolved (`docs/reviews/2026-12-15-duplicate-leakage.md`)** |
-| Random split is not a future-time holdout | Shared methodology / team | **Medium** | State that the evaluation estimates random-holdout performance, not future-year generalization. No further owner clarification is required. | **Confirmed design limitation** |
-| PCA/LDA helper functions execution | Dimensionality reduction / Member 1 | **Low — resolved** | `src/features/run_pca_lda.py` executes the full PCA/LDA comparison and scree/separation plots on `train_idx` vs `validation_idx` without touching `test_idx`. | **Reproducible via `python -m src.features.run_pca_lda`** |
+After regenerating the shared split, the duplicate-overlap check reported:
 
-## 9. Remaining evidence limitations
+<badge color="success">Resolved</badge>
 
-1. **Duplicate overlap measured and explained.** Hashing all 31 normalized columns on `data/H2.csv` + `artifacts/splits/split_seed42.npz` (`measure_duplicate_overlap()`) shows `4,359 / 11,899` (`36.63%`) validation rows and `4,386 / 11,900` (`36.86%`) test rows match a training row (`3,085` test rows also match validation). Retaining exact duplicates was intentional to preserve multi-room booking volume.
-2. **Test-set execution history is not independently logged.** Member 2 and Member 3 reports document the intended validation-before-test selection procedure and provide final test results. The source and reports do not independently prove every execution event or whether test results influenced any later decisions. For this audit, the documented owner reports are accepted as the working account.
-3. **Saved model provenance.** Generated `.joblib` artifacts are excluded from submission ZIPs per §17 and regenerated locally via CLI commands (`python -m src.features.run_pca_lda`, `python main.py train`, `python main.py tune`).
-4. **PCA/LDA helper usage verified.** `src/features/run_pca_lda.py` invokes `src/features/dimensionality.py` on `train_idx` / `validation_idx` and writes CSV comparisons and plots under `outputs/pca_lda/`.
-5. **The audit is a source-code and local-verification review.** It records both source checks and direct verification of preprocessing, PCA/LDA, and duplicate overlap on `data/H2.csv`.
+**0% cross-split exact-duplicate overlap**
 
-## 10. Overall conclusion
+The current partition sizes are:
 
-**Overall leakage status: CONTROLS IN PLACE; EXACT-DUPLICATE LEAKAGE RESOLVED; TEMPORAL HOLDOUT A DOCUMENTED LIMITATION.**
+| Partition | Rows |
+|---|---:|
+| Training | 55,243 |
+| Validation | 11,735 |
+| Test | 12,352 |
+| **Total** | **79,330** |
 
-The reviewed implementation has meaningful controls: one persisted shared split; index-level split integrity checks; task-specific feature contracts that exclude direct targets and final status fields; training-only model/preprocessing fits; training-only CV; training-only PCA/LDA fitting (`test_set_used: false`); and a classification final-test guard. Owner clarifications resolve the questions about regression booking-time features and `Agent`, intentional ADR inclusion in clustering, and the 167 zero-valued rows excluded from clustering. The exact-duplicate cross-split leakage — originally `4,359` val-in-train and `4,386` test-in-train under a random split — has been **resolved** by the group-aware split (`strategy: grouped`), which brings cross-split exact-duplicate overlap to **0** while retaining every booking; the regression cleaning additionally removes feature-level twins. The one remaining documented methodological limitation is temporal: the split is random, not a future-year holdout, so it estimates random-holdout rather than future-period performance.
+This confirms that the identified exact-duplicate overlap was addressed in the current split.
+
+**Important distinction:** Exact duplicate rows do not necessarily prove that two records represent the same real-world booking. The finding is therefore described as an exact-duplicate cross-split leakage risk.
+
+## 4. Other Potential Leakage Checks
+
+Besides the duplicate issue, other feature and evaluation risks were reviewed.
+
+### 4.1 Classification
+
+The classification task predicts `IsCanceled`.
+
+- `IsCanceled` is the target and is excluded from the input features.
+- `ReservationStatus` and `ReservationStatusDate` are excluded because they contain final booking-outcome information.
+- Preprocessing is included in the model pipeline, so transformations are fitted as part of model training.
+
+These exclusions help prevent direct target leakage and the use of information that would not be available at the intended prediction point.
+
+### 4.2 ADR Regression
+
+The regression task predicts `ADR`.
+
+- `ADR` is excluded from the input features because it is the prediction target.
+- Final reservation-status fields are excluded.
+- Imputation, scaling, and categorical encoding are performed within the model pipeline.
+- Cross-validation uses training data rather than validation or test data.
+
+`RequiredCarParkingSpaces` and `TotalOfSpecialRequests` are intentionally included based on Member 2's confirmation that they are treated as available at booking creation. Their actual source-system recording times were not independently verified in this audit.
+
+### 4.3 Clustering
+
+The clustering task is unsupervised.
+
+- `IsCanceled`, `ReservationStatus`, and `ReservationStatusDate` are excluded.
+- `ADR` is intentionally included for price-aware customer segmentation, as confirmed by Member 4.
+- Clustering preprocessing is fitted on training data before being applied to other partitions.
+
+Including ADR is an intentional modelling choice, not direct leakage of the cancellation target.
+
+## 5. Remaining Evaluation Limitation
+
+The current shared split is group-aware but still random rather than chronological.
+
+The dataset covers arrival years 2015–2017. Therefore, the current evaluation measures performance on randomly held-out data, not necessarily performance on future, unseen years.
+
+This is a limitation of the evaluation methodology, rather than the exact-duplicate leakage identified earlier.
+
+A chronological holdout would be needed to evaluate future-period generalization.
+
+## 6. Conclusion
+
+The main leakage risk identified during the investigation was exact-duplicate overlap across the original random training, validation, and test partitions.
+
+The original measurements showed that 36.63% of validation rows and 36.86% of test rows had exact matches in training. This was a substantial risk to the reliability of model evaluation.
+
+Member 6 implemented the group-aware splitting strategy, and subsequent verification showed **0% cross-split exact-duplicate overlap** in the current shared split.
+
+Other potential leakage sources were also reviewed. The classification feature contract excludes final reservation-status information, the regression workflow excludes its target and uses training-based preprocessing, and clustering intentionally uses ADR while excluding cancellation outcomes.
+
+Overall, the identified exact-duplicate leakage risk has been addressed. The remaining documented limitation is that the evaluation uses a random split rather than a chronological future-period holdout.
+
+---
+
+**Key references:**
+- `src/data/split.py` — shared split implementation.
+- `config.yaml` — split configuration.
+- `src/features/run_pca_lda.py` — duplicate-overlap measurement helper.
+- `docs/reviews/2026-12-15-duplicate-leakage.md` — duplicate-leakage investigation and resolution evidence.
+- `src/classification/features.py` — classification feature exclusions.
+- `src/regression/features.py` — regression feature definitions and exclusions.
+- `src/clustering/clustering.py` — clustering preprocessing and feature handling.
