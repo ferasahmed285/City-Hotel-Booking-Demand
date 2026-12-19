@@ -103,7 +103,7 @@ this file instead of rerunning EDA on startup.
 `analyze` does not create the split. Run the bootstrap command first so the
 summary can report the shared split metadata.
 
-## Milestone 2 commands
+## Pipeline commands
 
 All machine-learning logic lives under `src/`; `main.py` only parses arguments
 and dispatches. Train and tune use the train/validation rows only; `evaluate`
@@ -124,7 +124,7 @@ python main.py tune --task classification --model "Random Forest"
 python main.py evaluate --task classification --model all
 python main.py evaluate --task regression --model all
 
-# Clustering (Member 4's pipeline; writes a run folder + summary.json manifest)
+# Clustering pipeline (writes a run folder + summary.json manifest)
 python main.py cluster --algorithm all
 ```
 
@@ -151,7 +151,9 @@ python main.py predict --task classification --set LeadTime=30 --set Adults=2 --
 ### Application shell
 
 The app renders the eight required surfaces from saved outputs and artifacts;
-it never retrains on startup.
+it never retrains on startup. The interactive mode is a one-stop console: you
+can view results, run the whole pipeline, and make a live prediction without
+leaving it or copying commands from this README.
 
 ```powershell
 # Print every page
@@ -161,14 +163,34 @@ python main.py app
 # cancellation, clustering, selected
 python main.py app --page comparison
 
-# Interactive page selection (requires a terminal)
+# Interactive console (requires a terminal)
 python main.py app --interactive
-
-# In the interactive shell, type a page name, or enter booking information
-# and get a live prediction without retraining:
-#   predict adr            -> prompts for fields, prints an ADR prediction
-#   predict cancellation   -> prompts for fields, prints an IsCanceled prediction
 ```
+
+In the interactive console, type `help` for the menu, then any of:
+
+```text
+# View a result page by name or by its menu number (1-8)
+dataset            # or: 1
+comparison         # or: 3
+
+# Live prediction (loads a saved model; never retrains)
+predict adr                 # prompts for the booking fields
+predict cancellation        # prompts for the booking fields
+predict adr sample          # uses the bundled examples/adr_example.json
+predict cancellation sample # uses the bundled examples/booking_example.json
+
+# Run the pipeline (each asks for confirmation before slow work)
+prepare            # build the shared split (run this first)
+train              # asks for task + model, then fits and saves
+tune               # asks for task + model (or 'all'), then tunes
+evaluate           # asks for task + model, scores the held-out test set
+cluster            # asks for the algorithm (kmeans/agglomerative/gmm/all)
+
+help               # show the menu again
+quit               # leave the application
+```
+
 
 ## Use the shared split
 
@@ -199,7 +221,7 @@ The current suite covers the schema contract, duplicate-column rejection,
 sentinel normalization, data-quality counts, split sizes, disjointness, full
 coverage, determinism, save/load identity, stratified splits, split-config
 validation, the CLI (`--help`, `analyze`, summary contents, missing config,
-invalid commands, and the M2 `train`/`tune`/`evaluate`/`predict`/`cluster`
+invalid commands, and the `train`/`tune`/`evaluate`/`predict`/`cluster`
 dispatch and exit codes), the leakage controls (target/status excluded, test
 rows read only by `evaluate`), the artifact round-trip (save, load, predict
 without refitting), and the application shell (all eight pages render from
@@ -284,7 +306,7 @@ dropped automatically.
 - Record the submission commit SHA with the submitted ZIP at the internal
   freeze.
 
-## Submission (Milestone 2 — final)
+## Submission
 
 - Repository: <https://github.com/ferasahmed285/City-Hotel-Booking-Demand>
 - Submitted branch: `feras` (fast-forward merged to `main`)
@@ -316,7 +338,7 @@ test suite. The archive lands in `dist/submission_<short-sha>.zip` (git-ignored)
 Options: `--no-smoke-test` (build only), `--allow-dirty` (build from `HEAD`
 with an unclean working tree), `--output <dir>` (change the output directory).
 
-## Classification M2 experiments and inference
+## Classification experiments and inference
 
 Tune the four classification pipelines with stratified three-fold CV on the
 training partition, compare baseline and tuned models on validation, and save
@@ -370,59 +392,46 @@ training scales quadratically. Random Forest and Linear SVM use the full
 training partition for CV and refitting. No test rows are used for tuning or
 model selection.
 
-The complete method and measured M2 comparison are documented in
+The complete method and measured comparison are documented in
 [`docs/members/MEMBER3_CLASSIFICATION_M2.md`](docs/members/MEMBER3_CLASSIFICATION_M2.md).
 
 ## Status
 
-**Milestone 1 infrastructure (Member 6):** H2 loader with schema validation,
-the deterministic shared grouped split (55,243 / 11,735 / 12,352, seed 42), pinned
-dependencies, `config.yaml`, the `analyze` CLI, the dataset summary, and the
-infrastructure test suite are complete and on `main`.
+**Infrastructure.** H2 loader with schema validation, the deterministic shared
+grouped split (55,243 / 11,735 / 12,352, seed 42), pinned dependencies,
+`config.yaml`, the `analyze` CLI, the dataset summary, and the infrastructure
+test suite.
 
-**Milestone 2 work merged (current):** the team's task code is integrated on
-`main`:
+**Learning tasks.** The three required tasks run end to end on the shared split:
 
-- Member 1 — preprocessing pipeline, PCA/LDA (`src/features/dimensionality.py`),
-  and the unified inference loader (`src/inference/loader.py`).
-- Member 2 — regression (`src/regression/`): booking-time ADR models (Linear
+- Preprocessing, PCA/LDA (`src/features/dimensionality.py`), and the unified
+  inference loader (`src/inference/loader.py`).
+- Regression (`src/regression/`): booking-time ADR models (Linear
   Regression, Ridge, Random Forest, Gradient Boosting), row-cleaning rules,
   tuning search spaces, and logged baseline-vs-tuned experiments. Registered in
   the app model registry.
-- Member 3 — classification (`src/classification/`): baseline plus the
-  four-model tuned experiment, validation selection, one-time test comparison,
-  saved inference artifact, and the Member 3 M2 report.
-- Member 4 — clustering (`src/clustering/clustering.py`): KMeans (fixed K=4),
+- Classification (`src/classification/`): baseline plus the four-model tuned
+  experiment, validation selection, one-time test comparison, and a saved
+  inference artifact.
+- Clustering (`src/clustering/clustering.py`): KMeans (fixed K=4),
   Agglomerative, and GMM over the shared split, fitted on training rows only,
   writing a per-run folder and a `summary.json` manifest. The pipeline needs
-  `matplotlib` and `scipy` (now pinned).
-- Member 5 — evaluation metrics and logging (`src/evaluation/`) and
-  cross-validation/tuning (`src/tuning/`); `docs/leakage_audit.md` started.
+  `matplotlib` and `scipy` (pinned).
+- Evaluation metrics and logging (`src/evaluation/`), cross-validation and
+  tuning (`src/tuning/`), and the consolidated `docs/leakage_audit.md`.
 
-`python -m pytest` reports **51 passing tests**. Generated `artifacts/` and
+**Interface and quality.** The `train`, `tune`, `evaluate`, `predict`, and
+`cluster` CLI commands dispatch to the task modules and the shared inference
+loader; `predict` performs real-time inference from a saved artifact without
+retraining. The application shell (`python main.py app`) renders the eight
+required surfaces and, in interactive mode, runs the whole pipeline and makes
+live predictions. Tests cover the leakage controls, the artifact round-trip,
+the CLI dispatch and exit codes, and the app path.
+
+`python -m pytest` reports **77 passing tests**. Generated `artifacts/` and
 `outputs/` are git-ignored recursively; the only shared results committed on
 purpose are the curated clustering final results
 (`outputs/clustering_results/final_clustering/`) and the small regression
-experiment logs under `results/`. The dataset still lives only at
-`data/H2.csv`.
-
-**Milestone 2 interface and quality (Member 6):** the `train`, `tune`,
-`evaluate`, `predict`, and `cluster` CLI commands dispatch to the task modules
-and the shared inference loader; `predict` performs real-time inference from a
-saved artifact without retraining. The application shell (`python main.py app`)
-renders the eight required surfaces from saved outputs and artifacts. Both
-tasks run end to end: a classification model (e.g. KNN, test accuracy ~0.79,
-F1 ~0.74) and a regression model (e.g. Ridge, test RMSE ~22.5, R² ~0.66) can be
-trained, evaluated on the held-out test rows, and used for prediction through
-the CLI. Tests cover the leakage controls, the artifact round-trip, the M2 CLI
-dispatch and exit codes, and the app smoke path.
-
-**Still to do (Member 6, M2):** integrate each task owner's richer page content
-into the app shell, review Member 1's pull request when it opens, assemble the
-final report once the remaining sections arrive, and build the submission
-archive plus clean-extraction smoke test (scheduled 5 November).
-
-The team was notified in
-[issue #2](https://github.com/ferasahmed285/City-Hotel-Booking-Demand/issues/2).
+experiment logs under `results/`. The dataset lives only at `data/H2.csv`.
 All commits link to the repository owner's or the contributing teammate's
 GitHub account.

@@ -115,6 +115,14 @@ missing and are handled by the pipeline's imputers, so a partial form
 submission still produces a prediction. This real-time, load-and-predict path
 is the interface-plus-prediction deliverable.
 
+Run interactively (\code{python main.py app --interactive}), the shell is a
+single console for the whole project: besides viewing the eight surfaces (by
+name or menu number), it can drive the pipeline actions
+(\code{prepare}, \code{train}, \code{tune}, \code{evaluate}, \code{cluster},
+each confirming before long work) and make a live prediction from typed fields
+or a bundled sample booking. The actions dispatch to the same handlers as the
+command-line interface, so no behaviour is specific to the shell.
+
 \subsection{Verified data-quality facts}
 
 The following were produced by running the loader/analysis on the committed

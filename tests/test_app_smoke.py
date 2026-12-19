@@ -116,3 +116,99 @@ def test_interactive_predict_rejects_unknown_task(
     out = capsys.readouterr().out
     assert code == 0
     assert "Usage: predict adr | predict cancellation" in out
+
+
+def test_help_and_number_navigation(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """'help' reprints the menu and a number selects the matching page."""
+
+    from src.app.shell import run_app
+
+    # "1" is the first page (dataset); "help" reprints the menu; then quit.
+    responses = iter(["1", "help", "quit"])
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: next(responses))
+    code = run_app(_config(tmp_path), interactive=True)
+    out = capsys.readouterr().out
+    assert code == 0
+    # Page 1 is the dataset page.
+    assert "Dataset Information" in out
+    # The menu lists the actions, proving 'help' reprinted it.
+    assert "Run the pipeline:" in out
+
+
+def test_unknown_input_gives_friendly_hint(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An unrecognized command points the user at 'help' rather than erroring."""
+
+    from src.app.shell import run_app
+
+    responses = iter(["flibbertigibbet", "quit"])
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: next(responses))
+    code = run_app(_config(tmp_path), interactive=True)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "Type 'help'" in out
+
+
+def test_action_declined_does_not_run(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Answering 'no' to the confirmation skips the action (no training)."""
+
+    from src.app.shell import run_app
+
+    # Choose train -> classification -> Random Forest -> decline -> quit.
+    responses = iter(["train", "classification", "Random Forest", "n", "quit"])
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: next(responses))
+    code = run_app(_config(tmp_path), interactive=True)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "(skipped)" in out
+    # It never reached the training handler (which would print "Training ...").
+    assert "Training" not in out
+
+
+@pytest.mark.skipif(not SPLIT_PATH.exists(), reason="shared split not built")
+def test_predict_from_bundled_sample(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """'predict cancellation sample' predicts from the bundled example file."""
+
+    from src.app.artifacts import save_trained_artifact
+    from src.app.dataio import get_train_validation_xy, load_data_and_split
+    from src.app.shell import run_app
+    from src.classification.classification import get_classification_models
+
+    config = _config(tmp_path)
+    frame, split = load_data_and_split(config)
+    X_train, y_train, _, _ = get_train_validation_xy(frame, split, "classification")
+    knn = get_classification_models()["KNN"]
+    knn.fit(X_train.iloc[:400], y_train.iloc[:400].astype("int64"))
+    save_trained_artifact(
+        knn,
+        task="classification",
+        model="KNN",
+        artifacts_dir=tmp_path / "artifacts",
+        data_sha256="x",
+        split_seed=42,
+    )
+
+    # No field typing: just ask for the sample, then quit.
+    responses = iter(["predict cancellation sample", "quit"])
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: next(responses))
+    code = run_app(config, interactive=True)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "bundled sample" in out
+    assert "IsCanceled prediction" in out
+
