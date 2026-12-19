@@ -7,6 +7,8 @@ from src.tuning.cv import get_cv
 
 
 def tune(
+    #A pipeline puts these steps together so preprocessing is fitted correctly inside each CV training fold. 
+    #This helps prevent data leakage.
     pipeline,
     search_space,
     task,
@@ -67,13 +69,19 @@ def tune(
 
     # Configure GridSearchCV
     grid_search = GridSearchCV(
+        #pipeline that will be trained
         estimator=pipeline,
+        #hyperparameter combinations to evaluate
         param_grid=search_space,
         scoring=scoring,
         cv=cv,
+        #jobs that can be run in parallel; -1 uses all available cores
         n_jobs=n_jobs,
+        #Limits how many jobs are dispatched ahead of execution, helping control resource usage.
         pre_dispatch=1,
+        #Retrains the best configuration on all the supplied training data.
         refit=True,
+        #Also records training scores, allowing us to compare training and validation performance.
         return_train_score=True
     )
 
