@@ -21,10 +21,12 @@ def get_cv(task, random_state=42, n_splits=5):
     -------
     sklearn CV splitter
     """
-
+#.lower() converts all letters to lowercase.
     task = task.lower()
 
     if task == "classification":
+        #divides the dataset while trying to preserve the proportion of each class.
+        #needed because the dataset is imbalanced, and we want each fold to have a similar distribution of canceled and non-canceled bookings.
         return StratifiedKFold(
             n_splits=n_splits,
             shuffle=True,
@@ -32,6 +34,8 @@ def get_cv(task, random_state=42, n_splits=5):
         )
 
     elif task == "regression":
+        #divides the dataset into k folds without considering the target variable's distribution.
+        #proportions won't affect results.
         return KFold(
             n_splits=n_splits,
             shuffle=True,
