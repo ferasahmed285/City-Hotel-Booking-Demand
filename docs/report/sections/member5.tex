@@ -1,5 +1,5 @@
-```latex
 \section{Evaluation, tuning, comparison, and leakage audit}
+\label{sec:member5}
 
 This section describes the shared evaluation and tuning infrastructure,
 compares the results of the regression, classification, and clustering tasks,
@@ -8,14 +8,14 @@ and presents the cross-task data leakage audit.
 % ---------------------------------------------------------------
 \subsection{Shared evaluation infrastructure}
 
-A shared evaluation module (\texttt{src/evaluation/metrics.py}) provides
+A shared evaluation module (\code{src/evaluation/metrics.py}) provides
 reusable metrics for the three tasks.
 
 \begin{itemize}
   \item \textbf{Regression:} MAE, MSE, RMSE and $R^2$.
   \item \textbf{Classification:} accuracy, precision, recall, F1, confusion
         matrix, ROC-AUC and average precision (PR-AUC). The function takes
-        continuous scores (\texttt{y\_score}) instead of probabilities, so it
+        continuous scores (\code{y\_score}) instead of probabilities, so it
         supports classifiers that output probabilities (Random Forest) and
         classifiers that output decision scores (Linear SVM).
   \item \textbf{Clustering:} number of clusters, cluster-size distribution,
@@ -30,7 +30,7 @@ Davies--Bouldin Index averages, over the clusters, the ratio of within-cluster
 spread to the separation from the most similar other cluster; lower values
 indicate better separation.
 
-An experiment logger (\texttt{src/evaluation/logger.py}) records the task,
+An experiment logger (\code{src/evaluation/logger.py}) records the task,
 model, experiment stage, metrics, execution time and timestamp in one
 consistent format. Training times are reported in Table~7 (regression) and
 Table~16 (clustering).
@@ -38,21 +38,21 @@ Table~16 (clustering).
 % ---------------------------------------------------------------
 \subsection{Cross-validation and hyperparameter tuning}
 
-The shared cross-validation helper (\texttt{src/tuning/cv.py}) provides two
+The shared cross-validation helper (\code{src/tuning/cv.py}) provides two
 splitting strategies: Stratified K-Fold for classification, which preserves
 class proportions across folds, and K-Fold for regression. The shared tuning
-wrapper (\texttt{src/tuning/search.py}) uses \texttt{GridSearchCV} with
+wrapper (\code{src/tuning/search.py}) uses \code{GridSearchCV} with
 task-specific scoring: F1 for classification and negative RMSE for
 regression. It returns the best estimator, selected parameters, and search
-results. The command-line \texttt{tune} command uses this shared wrapper.
+results. The command-line \code{tune} command uses this shared wrapper.
 
 The task-specific experiments do not all use the same search implementation.
-Section~4.5 reports regression tuning using \texttt{GridSearchCV} with
+Section~4.5 reports regression tuning using \code{GridSearchCV} with
 five-fold cross-validation on training data. Section~5.2 reports
-classification tuning using \texttt{RandomizedSearchCV} with three-fold
+classification tuning using \code{RandomizedSearchCV} with three-fold
 Stratified K-Fold. The classification experiment implements its search
-separately rather than calling the shared \texttt{tune()} wrapper. Similarly,
-\texttt{src/regression/experiments.py} runs the regression baseline
+separately rather than calling the shared \code{tune()} wrapper. Similarly,
+\code{src/regression/experiments.py} runs the regression baseline
 experiments; the shared tuning functionality is accessed through the
 command-line tuning path. These differences should be understood as separate
 task-level implementations, not as evidence that the search protocols are
@@ -227,7 +227,7 @@ Silhouette Score (0.1268) and a higher Davies--Bouldin Index (1.8435).
 
 A consolidated leakage audit was prepared from the task-owner documentation
 and an inspection of the source code
-(\texttt{docs/leakage\_audit.md}). It checked whether features are available
+(\code{docs/leakage\_audit.md}). It checked whether features are available
 at prediction time, whether target-derived or post-outcome variables are
 used, whether preprocessing and dimensionality reduction are fitted on
 training data only, whether the test set stays separate from tuning and
@@ -235,9 +235,9 @@ selection, and whether duplicate records cross partitions.
 
 \textbf{Main findings}
 \begin{itemize}
-  \item \texttt{IsCanceled} equals 1 exactly when \texttt{ReservationStatus}
+  \item \code{IsCanceled} equals 1 exactly when \code{ReservationStatus}
         is Canceled or No-Show (0 mismatches), so
-        \texttt{ReservationStatus} and \texttt{ReservationStatusDate} are
+        \code{ReservationStatus} and \code{ReservationStatusDate} are
         direct target proxies and are excluded from every task.
 
   \item Preprocessing, PCA, LDA and the final models are fitted on training
@@ -320,11 +320,10 @@ the classification and clustering components. These checks passed in the
 recorded test run.
 
 The latest recorded full project test run completed successfully with
-\textbf{73 passing tests} using \texttt{python -m pytest}. This count should
+\textbf{73 passing tests} using \code{python -m pytest}. This count should
 be confirmed by running the full suite after the final merge.
 
 Passing the tests demonstrates that the tested components behave as expected
 for the covered cases. It does not prove that all possible forms of data
 leakage have been eliminated or independently verify every reported
 experimental result.
-```
